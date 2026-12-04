@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidateListing } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
-import { isLocale, type Locale } from "@/config/site";
+import { isLocale, site, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { getSession, type Profile } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
@@ -109,6 +109,25 @@ export async function saveListing(fd: FormData): Promise<SaveResult> {
 
   if (saved.status === "pending" && (!existing || existing.status !== "pending") && user.email) {
     await sendEmail(user.email, t.email.submittedSubject, t.email.submittedBody(String(row.title)), profile.preferred_locale);
+  }
+  // Tell the moderators (in French: the site is run from New Brunswick).
+  if (saved.status === "pending" && (!existing || existing.status !== "pending") && !isAdmin) {
+    const fr = getDict("fr").email;
+    const city = (await getCities()).find((c) => c.id === row.city_id);
+    const isUpdate = Boolean(existing);
+    await sendEmail(
+      process.env.ADMIN_NOTIFY_EMAIL || site.contactEmail,
+      fr.adminNewSubject(fr.adminKinds[kind], isUpdate),
+      fr.adminNewBody({
+        kind: fr.adminKinds[kind],
+        title: String(row.title ?? ""),
+        city: city?.name_fr ?? city?.name_en ?? "—",
+        author: profile.display_name ?? user.email ?? "—",
+        isUpdate,
+        url: `${site.url}/fr/admin/listings/${type}/${saved.id}`,
+      }),
+      "fr",
+    );
   }
   revalidateListing(type, saved.slug);
 

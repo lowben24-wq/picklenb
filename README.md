@@ -135,6 +135,7 @@ Voir [.env.example](.env.example). Seules les variables `NEXT_PUBLIC_*` sont env
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | oui | Projet Supabase (clé publique) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | prod | Anti-bot (vide = désactivé en dev) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | prod | Courriels de statut des annonces (vide = affichés dans la console) |
+| `ADMIN_NOTIFY_EMAIL` | non | Destinataire des alertes « nouvelle annonce à valider » (vide = `contactEmail` de `site.ts`) |
 | `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` | non | Cloudflare Web Analytics |
 | `RATE_LIMIT_SALT` | prod | Sel pour hacher les IP dans la limitation de débit |
 

@@ -570,6 +570,11 @@ const fr: Dict = {
     cityIntro: (city: string) => `Tournois, groupes et clubs à ${city}, Nouveau-Brunswick.`,
   },
   email: {
+    adminNewSubject: (kind: string, isUpdate: boolean) =>
+      isUpdate ? `Annonce modifiée à revalider (${kind})` : `Nouvelle annonce à valider (${kind})`,
+    adminNewBody: (p: { kind: string; title: string; city: string; author: string; isUpdate: boolean; url: string }) =>
+      `${p.isUpdate ? "Une annonce publiée a été modifiée et attend une nouvelle validation." : "Une nouvelle annonce attend votre validation."}\n\nType : ${p.kind}\nTitre : ${p.title}\nVille : ${p.city}\nAuteur : ${p.author}\n\nExaminer l’annonce : ${p.url}`,
+    adminKinds: { official: "tournoi officiel", community: "tournoi communautaire", group: "groupe", club: "club" },
     submittedSubject: "Nous avons reçu votre annonce",
     submittedBody: (title: string) =>
       `Merci ! Votre annonce « ${title} » a été soumise. Un administrateur va l’examiner prochainement, généralement sous 48 heures. Nous vous écrirons dès sa publication.`,

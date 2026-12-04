@@ -559,6 +559,11 @@ const en = {
     cityIntro: (city: string) => `Tournaments, groups and clubs in ${city}, New Brunswick.`,
   },
   email: {
+    adminNewSubject: (kind: string, isUpdate: boolean) =>
+      isUpdate ? `Edited listing to re-review (${kind})` : `New listing to review (${kind})`,
+    adminNewBody: (p: { kind: string; title: string; city: string; author: string; isUpdate: boolean; url: string }) =>
+      `${p.isUpdate ? "A published listing was edited and needs to be reviewed again." : "A new listing is waiting for your review."}\n\nType: ${p.kind}\nTitle: ${p.title}\nCity: ${p.city}\nAuthor: ${p.author}\n\nReview it: ${p.url}`,
+    adminKinds: { official: "official tournament", community: "community tournament", group: "group", club: "club" },
     submittedSubject: "We received your listing",
     submittedBody: (title: string) =>
       `Thanks! Your listing “${title}” was submitted. An administrator will review it soon, usually within 48 hours. We’ll email you when it’s published.`,
