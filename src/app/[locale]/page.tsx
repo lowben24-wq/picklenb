@@ -57,8 +57,7 @@ export default async function Home({ params }: Props) {
       {/* Hero */}
       <section className="bg-forest text-white">
         <div className="container-x py-14 sm:py-20">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime">{site.slogan}</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.08] text-white sm:text-5xl">
+          <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.08] text-white sm:text-5xl">
             {t.home.heroTitle}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-white/80">{t.home.heroText}</p>

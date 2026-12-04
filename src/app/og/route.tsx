@@ -18,7 +18,7 @@ export function GET(request: Request) {
           <div style={{ color: "#fff", fontSize: 58, fontWeight: 800, lineHeight: 1.1, maxWidth: 950 }}>
             {fr ? "Tournois, groupes et clubs de pickleball au Nouveau-Brunswick" : "Pickleball tournaments, groups & clubs in New Brunswick"}
           </div>
-          <div style={{ color: site.colors.lime, fontSize: 34, marginTop: 28, fontWeight: 700 }}>{site.slogan}</div>
+          <div style={{ color: site.colors.lime, fontSize: 34, marginTop: 28, fontWeight: 700 }}>{site.tagline[fr ? "fr" : "en"]}</div>
         </div>
       </div>
     ),

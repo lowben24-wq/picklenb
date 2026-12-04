@@ -1,6 +1,6 @@
 # PickleNB — picklenb.ca
 
-**New Brunswick. Never Bored.** · *Find. Connect. Play.*
+*Find. Connect. Play.* · *Trouvez. Connectez. Jouez.*
 
 Plateforme bilingue (FR/EN) qui réunit les tournois, groupes et clubs de pickleball du Nouveau-Brunswick.
 Consultation publique et gratuite ; un compte sert seulement à publier.
@@ -116,7 +116,7 @@ npm run e2e       # 24 tests navigateur Playwright (desktop + mobile), voir docs
 npm run build
 ```
 
-Les paramètres globaux (nom, slogan, courriel de contact, couleurs, réseaux sociaux, liens analytics,
+Les paramètres globaux (nom, devise, courriel de contact, couleurs, réseaux sociaux, liens analytics,
 seuil des pages villes) sont tous dans **`src/config/site.ts`**. Les textes sont dans `src/i18n/` et
 `src/content/pages.tsx` (pages À propos, Contact, Conditions, Confidentialité).
 

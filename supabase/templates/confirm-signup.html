@@ -13,5 +13,5 @@
   <p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#152D24;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Confirm my email</a></p>
   <p style="font-size:13px;color:#5f6b63">Didn’t create an account? You can ignore this email.</p>
   {{ end }}
-  <p style="font-size:12px;color:#5f6b63;margin-top:32px">PickleNB — New Brunswick. Never Bored.</p>
+  <p style="font-size:12px;color:#5f6b63;margin-top:32px">PickleNB — {{ if eq .Data.locale "fr" }}le pickleball au Nouveau-Brunswick{{ else }}pickleball in New Brunswick{{ end }}</p>
 </div>

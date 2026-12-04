@@ -586,7 +586,7 @@ const fr: Dict = {
     unpublishedSubject: "Votre annonce a été dépubliée",
     unpublishedBody: (title: string, reason: string) =>
       `Votre annonce « ${title} » a été dépubliée par un administrateur.\n\nMotif : ${reason}\n\nVous pouvez la modifier depuis votre compte et la soumettre de nouveau.`,
-    footer: "PickleNB — New Brunswick. Never Bored.",
+    footer: "PickleNB — le pickleball au Nouveau-Brunswick.",
     manage: "Gérer vos annonces",
   },
 };

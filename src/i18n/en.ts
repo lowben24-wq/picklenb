@@ -575,7 +575,7 @@ const en = {
     unpublishedSubject: "Your listing was unpublished",
     unpublishedBody: (title: string, reason: string) =>
       `Your listing “${title}” was unpublished by an administrator.\n\nReason: ${reason}\n\nYou can edit it from your account and submit it again.`,
-    footer: "PickleNB — New Brunswick. Never Bored.",
+    footer: "PickleNB — pickleball in New Brunswick.",
     manage: "Manage your listings",
   },
 };

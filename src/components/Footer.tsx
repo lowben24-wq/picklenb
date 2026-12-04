@@ -11,8 +11,7 @@ export function Footer({ locale }: { locale: Locale }) {
       <div className="container-x grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Logo locale={locale} inverted />
-          <p className="mt-3 font-semibold text-lime">{site.slogan}</p>
-          <p className="mt-1 text-sm text-white/70">{site.tagline[locale]}</p>
+          <p className="mt-3 font-semibold text-lime">{site.tagline[locale]}</p>
         </div>
         <nav className="flex flex-col gap-2 text-sm" aria-label="Footer">
           <Link href={`/${locale}/tournaments/official`} className="hover:text-lime">{t.nav.official}</Link>

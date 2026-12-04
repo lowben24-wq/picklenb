@@ -7,7 +7,6 @@ export const site = {
   name: "PickleNB",
   domain: "picklenb.ca",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
-  slogan: "New Brunswick. Never Bored.",
   tagline: { en: "Find. Connect. Play.", fr: "Trouvez. Connectez. Jouez." },
   contactEmail: "support@picklenb.ca",
   social: {
