@@ -164,7 +164,7 @@ export function validateListing(kind: CreateKind, fd: FormData) {
   v.text("details", { max: 4000 });
   v.city();
   v.many("levels", LEVELS);
-  v.oneOf("content_lang", ["en", "fr"]);
+  v.oneOf("content_lang", ["en", "fr", "bilingual"]);
   v.email("contact_email");
   v.phone("contact_phone");
 

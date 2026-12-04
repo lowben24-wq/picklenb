@@ -123,7 +123,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
   if (!actions.some((a) => a.primary) && actions[0]) actions[0].primary = true;
 
   return (
-    <article className="container-x py-8" lang={x.content_lang === "fr" ? "fr-CA" : "en-CA"}>
+    <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
       {!preview && !ended && <TrackView type="tournament" id={x.id} />}
       {ended && (
         <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
@@ -212,7 +212,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage 
   if (!x.join_url && actions[0]) actions[0].primary = true;
 
   return (
-    <article className="container-x py-8" lang={x.content_lang === "fr" ? "fr-CA" : "en-CA"}>
+    <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
       {!preview && <TrackView type="group" id={x.id} />}
       <Hero src={img} label={t.types.group} />
       <div className="mt-6 flex flex-wrap gap-2">
@@ -275,7 +275,7 @@ export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, 
   if (!x.join_url && actions[0]) actions[0].primary = true;
 
   return (
-    <article className="container-x py-8" lang={x.content_lang === "fr" ? "fr-CA" : "en-CA"}>
+    <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
       {!preview && <TrackView type="club" id={x.id} />}
       <Hero src={img} label={t.types.club} />
       <div className="mt-6 flex items-center gap-4">

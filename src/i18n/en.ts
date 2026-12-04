@@ -545,7 +545,7 @@ const en = {
       beginner_programs: "Beginner programs",
     },
     days: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
-    contentLang: { en: "English", fr: "French" },
+    contentLang: { en: "English", fr: "French", bilingual: "French and English" },
   },
   pages: {
     aboutTitle: "About PickleNB",

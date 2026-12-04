@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { formatPrice, formatShortDate } from "@/lib/format";
-import { cityName, imageUrl, listingPath, type Club, type Group, type Tournament } from "@/lib/listings";
+import { cityName, imageUrl, listingPath, type Club, type ContentLang, type Group, type Tournament } from "@/lib/listings";
 import { IconCalendar, IconPin, IconShield, IconUsers } from "./Icons";
 
 /** Brand placeholder when no image was provided: a stylised pickleball. */
@@ -42,10 +42,13 @@ function levelText(locale: Locale, levels: string[]) {
   return levels.map((l) => t[l as keyof typeof t] ?? l).join(", ");
 }
 
-/** Shown only when the listing is written in the other language than the page. */
-export function LangChip({ lang, locale }: { lang: Locale; locale: Locale }) {
+/** Shown when the listing is bilingual, or written in the other language than the page. */
+export function LangChip({ lang, locale }: { lang: ContentLang; locale: Locale }) {
   if (!lang || lang === locale) return null;
   const t = getDict(locale);
+  if (lang === "bilingual") {
+    return <span className="chip border border-line bg-white text-ink">FR · EN · {t.options.contentLang.bilingual}</span>;
+  }
   return (
     <span className="chip border border-line bg-white text-ink" lang={lang}>
       {lang.toUpperCase()} · {t.detail.inLang(lang)}

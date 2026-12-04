@@ -48,7 +48,7 @@ export default async function Page({ params }: Props) {
           ...(x.end_date || x.end_time ? { endDate: isoInNB(x.end_date ?? x.start_date, x.end_time) } : {}),
           eventStatus: "https://schema.org/EventScheduled",
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-          inLanguage: x.content_lang === "fr" ? "fr-CA" : "en-CA",
+          inLanguage: x.content_lang === "bilingual" ? ["fr-CA", "en-CA"] : x.content_lang === "fr" ? "fr-CA" : "en-CA",
           location: {
             "@type": "Place",
             name: x.venue_name,

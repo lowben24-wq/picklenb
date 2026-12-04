@@ -556,7 +556,7 @@ const fr: Dict = {
       beginner_programs: "Programmes débutants",
     },
     days: { mon: "Lun", tue: "Mar", wed: "Mer", thu: "Jeu", fri: "Ven", sat: "Sam", sun: "Dim" },
-    contentLang: { en: "Anglais", fr: "Français" },
+    contentLang: { en: "Anglais", fr: "Français", bilingual: "Français et anglais" },
   },
   pages: {
     aboutTitle: "À propos de PickleNB",

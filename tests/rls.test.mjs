@@ -407,6 +407,13 @@ test("anonymous visitor counts: unique per window, admin-only", async () => {
   assert.equal(s.visitors_total, 1);
 });
 
+test("listings can be bilingual; other languages are rejected", async () => {
+  await asUser(U.alice);
+  const t = await insertTournament(tournament({ content_lang: "bilingual" }));
+  assert.equal(t.content_lang, "bilingual");
+  await rejects(insertTournament(tournament({ content_lang: "es" })));
+});
+
 test("search_text is accent-folded and maintained by trigger", async () => {
   await asUser(U.alice);
   const t = await insertTournament(tournament({ title: "Défi Été à Édmundston", summary: "Tournoi amical pour cœurs vaillants." }));

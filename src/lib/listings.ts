@@ -4,6 +4,8 @@ import { SUPABASE_URL } from "./supabase/env";
 export type ListingType = "tournament" | "group" | "club";
 export type ListingStatus = "draft" | "pending" | "published" | "rejected" | "cancelled" | "expired";
 export type CreateKind = "official" | "community" | "group" | "club";
+/** Language a listing is written in. */
+export type ContentLang = "en" | "fr" | "bilingual";
 
 export const TABLE: Record<ListingType, "tournaments" | "play_groups" | "clubs"> = {
   tournament: "tournaments",
@@ -49,7 +51,7 @@ interface Envelope {
   owner_id: string;
   slug: string;
   status: ListingStatus;
-  content_lang: Locale;
+  content_lang: ContentLang;
   title: string;
   summary: string;
   details: string | null;

@@ -476,7 +476,7 @@ export function ListingForm({
             {text("title", isTournament ? t.form.titleTournament : kind === "group" ? t.form.titleGroup : t.form.titleClub, { required: true, min: 3, max: 120 })}
             {area("summary", t.form.summary, { required: true, min: 10, max: 400, help: t.form.summaryHelp })}
             {isTournament && text("organizer_name", t.form.organizer, { required: true, min: 2, max: 120 })}
-            {radios("content_lang", t.form.contentLang, ["en", "fr"], o.contentLang, {})}
+            {radios("content_lang", t.form.contentLang, ["fr", "en", "bilingual"], o.contentLang, {})}
           </Section>
 
           {/* Where / when */}
