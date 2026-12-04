@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       locale: locale === "fr" ? "fr_CA" : "en_CA",
       title: t.meta.title,
       description: t.meta.description,
-      images: [{ url: `/og?l=${locale}`, width: 1200, height: 630 }],
+      images: [{ url: `/og/${locale}`, width: 1200, height: 630 }],
     },
   };
 }

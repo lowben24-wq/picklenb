@@ -40,7 +40,12 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "3mb" },
   },
   async redirects() {
-    return [{ source: "/favicon.ico", destination: "/icon.svg", permanent: true }];
+    return [
+      { source: "/favicon.ico", destination: "/icon.svg", permanent: true },
+      // old share-image URL (/og?l=en|fr)
+      { source: "/og", has: [{ type: "query", key: "l", value: "en" }], destination: "/og/en", permanent: true },
+      { source: "/og", destination: "/og/fr", permanent: true },
+    ];
   },
   async headers() {
     return [
