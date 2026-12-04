@@ -43,7 +43,15 @@ const nextConfig: NextConfig = {
     return [{ source: "/favicon.ico", destination: "/icon.svg", permanent: true }];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Keep *.vercel.app and preview URLs out of search engines (duplicate content).
+      {
+        source: "/:path*",
+        missing: [{ type: "host", value: "picklenb\\.ca" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
   },
 };
 
