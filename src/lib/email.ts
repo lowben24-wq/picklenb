@@ -15,7 +15,7 @@ export async function sendEmail(to: string, subject: string, text: string, local
   const manageUrl = `${site.url}/${locale}/account`;
   const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#F8FAF5;font-family:Inter,Arial,sans-serif;color:#252525">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-<p style="font-size:20px;font-weight:800;color:#152D24;margin:0 0 24px">Pickle<span style="background:#152D24;color:#C9F568;border-radius:6px;padding:0 6px;margin-left:2px">NB</span></p>
+<p style="margin:0 0 24px"><img src="https://${site.domain}/logo.png" width="180" height="36" alt="PickleNB.ca" style="display:block;border:0"></p>
 <div style="background:#fff;border-radius:12px;padding:24px;line-height:1.6;font-size:15px">${esc(text).replace(/\n/g, "<br>")}</div>
 <p style="font-size:13px;margin:24px 0 0"><a href="${manageUrl}" style="color:#152D24">${esc(t.email.manage)}</a></p>
 <p style="font-size:12px;color:#6b7280;margin:8px 0 0">${esc(t.email.footer)}</p>
