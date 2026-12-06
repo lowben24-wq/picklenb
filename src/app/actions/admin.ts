@@ -85,10 +85,12 @@ export async function moderateListing(fd: FormData) {
   }
   if (!patch) redirect(back);
 
-  const { error } = await sb.from(TABLE[t]).update(patch).eq("id", id);
-  if (error) {
-    console.error("moderation failed", error.message);
-    redirect(`${back}?error=${encodeURIComponent(error.message.slice(0, 80))}`);
+  // .select() so a silent "0 rows updated" (RLS, expired MFA session) is caught too.
+  const { data: updated, error } = await sb.from(TABLE[t]).update(patch).eq("id", id).select("id");
+  if (error || !updated?.length) {
+    const msg = error?.message ?? "not saved (session expired? sign in again)";
+    console.error("moderation failed", msg);
+    redirect(`${back}?error=${encodeURIComponent(msg.slice(0, 80))}`);
   }
   revalidateListing(t, row.slug);
 
