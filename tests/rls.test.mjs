@@ -209,6 +209,27 @@ test("important edit on a published listing triggers a new review; minor edit do
   assert.equal(r.rows[0].status, "pending", "important change goes back to review");
 });
 
+test("times, end date, fee and deadline can change on a published tournament without review", async () => {
+  await asUser(U.alice);
+  const t = await insertTournament(tournament());
+  await asUser(U.admin, "aal2");
+  await db.query("update public.tournaments set status = 'published' where id = $1", [t.id]);
+  await asUser(U.alice);
+  let r = await db.query(
+    `update public.tournaments set start_time = '09:30', end_date = start_date + 1, end_time = '17:00',
+       is_free = false, entry_fee = 42, registration_deadline = start_date - 2, max_participants = 64,
+       status = 'pending'
+     where id = $1 returning status`, [t.id]);
+  assert.equal(r.rows[0].status, "published", "practical details stay published even if the app sends 'pending'");
+  for (const [col, val] of [["title", "Nouveau titre du tournoi"], ["registration_url", "https://example.com/new"], ["start_date", "2031-01-01"]]) {
+    await asUser(U.admin, "aal2");
+    await db.query("update public.tournaments set status = 'published' where id = $1", [t.id]);
+    await asUser(U.alice);
+    r = await db.query(`update public.tournaments set ${col} = $2 where id = $1 returning status`, [t.id, val]);
+    assert.equal(r.rows[0].status, "pending", `${col} still needs a review`);
+  }
+});
+
 test("owner can cancel and delete own listing", async () => {
   await asUser(U.alice);
   const t = await insertTournament(tournament());
