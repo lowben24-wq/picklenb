@@ -501,6 +501,10 @@ export function ListingForm({
                   {text("start_date", t.form.startDate, { required: true, type: "date", minDate: id ? undefined : todayNB() })}
                   {text("start_time", t.form.startTime, { required: true, type: "time" })}
                 </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {text("end_date", t.form.endDate, { type: "date" })}
+                  {text("end_time", t.form.endTime, { type: "time" })}
+                </div>
               </>
             )}
             {kind === "club" && text("address", t.form.address, { required: true, min: 5, max: 200 })}
@@ -549,7 +553,7 @@ export function ListingForm({
           )}
 
           {/* Optional extras */}
-          <details className="card group p-5 sm:p-6" open={Object.keys(errors).some((k) => !["title", "summary", "city_id", "levels", "categories", "contact"].includes(k))}>
+          <details className="card group p-5 sm:p-6" open={Object.keys(errors).some((k) => !["title", "summary", "city_id", "levels", "categories", "contact", "end_date", "end_time"].includes(k))}>
             <summary className="cursor-pointer select-none text-lg font-bold text-forest">{t.form.sectionMore}</summary>
             <div className="mt-5 flex flex-col gap-5">
               {kind === "club" && imageInput("logo", t.form.logo, existingLogo, logo, setLogo, removeLogo, setRemoveLogo)}
@@ -557,10 +561,6 @@ export function ListingForm({
               {area("details", t.form.details, { max: 4000, rows: 6 })}
               {isTournament && (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {text("end_date", t.form.endDate, { type: "date" })}
-                    {text("end_time", t.form.endTime, { type: "time" })}
-                  </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {text("registration_deadline", t.form.deadline, { type: "date" })}
                     {text("max_participants", t.form.maxParticipants, { type: "number", inputMode: "numeric" })}
