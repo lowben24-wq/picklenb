@@ -75,7 +75,7 @@ export interface Tournament extends Envelope {
   venue_name: string;
   venue_address: string;
   start_date: string;
-  start_time: string;
+  start_time: string | null;
   end_date: string | null;
   end_time: string | null;
   registration_deadline: string | null;

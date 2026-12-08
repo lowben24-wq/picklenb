@@ -61,7 +61,7 @@ const cardClass =
 
 export function TournamentCard({ t: item, locale, past = false }: { t: Tournament; locale: Locale; past?: boolean }) {
   const t = getDict(locale);
-  const price = item.is_free ? t.card.free : formatPrice(locale, item.entry_fee);
+  const price = item.is_free ? t.card.free : formatPrice(locale, item.entry_fee) || t.card.priceTbc;
   const reg = t.options.regStatus[item.registration_status];
   return (
     <article className={cardClass}>

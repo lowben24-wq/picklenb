@@ -458,3 +458,16 @@ test("expired tournaments are public; pending past ones are not", async () => {
   const ids = (await db.query("select id from public.tournaments where id = any($1)", [[pub.id, hidden.id]])).rows.map((r) => r.id);
   assert.deepEqual(ids, [pub.id]);
 });
+
+test("2027 import runs twice without duplicates and stays hidden until approved", async () => {
+  await asSystem();
+  const sql = readFileSync(join(MIG, "..", "imports", "tournois-2027.sql"), "utf8");
+  await db.exec(sql);
+  await db.exec(sql);
+  const q = "select status, contact_email from public.tournaments where slug ~ '^(new-years-bash|icebreaker|rendez-vous-v|backspin|ms-nb|freddy)'";
+  const { rows } = await db.query(q);
+  assert.equal(rows.length, 10);
+  assert.ok(rows.every((r) => r.status === "pending" && [null, "support@picklenb.ca"].includes(r.contact_email)));
+  await asAnon();
+  assert.equal((await db.query(q)).rows.length, 0);
+});

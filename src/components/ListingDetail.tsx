@@ -139,7 +139,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
           <span className="chip">{t.types.community}</span>
         )}
         {!ended && <span className="chip">{o.regStatus[x.registration_status]}</span>}
-        <span className="chip">{x.is_free ? t.card.free : formatPrice(locale, x.entry_fee)}</span>
+        <span className="chip">{x.is_free ? t.card.free : formatPrice(locale, x.entry_fee) || t.card.priceTbc}</span>
         <LangChip lang={x.content_lang} locale={locale} />
       </div>
       <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{x.title}</h1>
@@ -169,7 +169,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
             <Fact label={t.detail.categories}>{list(x.categories, o.categories)}</Fact>
             <Fact label={t.detail.format}>{x.format ? o.formats[x.format as keyof typeof o.formats] : null}</Fact>
             <Fact label={t.detail.courts}>{o.courtType[x.court_type]}</Fact>
-            <Fact label={t.detail.price}>{x.is_free ? t.card.free : formatPrice(locale, x.entry_fee)}</Fact>
+            <Fact label={t.detail.price}>{x.is_free ? t.card.free : formatPrice(locale, x.entry_fee) || t.card.priceTbc}</Fact>
             <Fact label={t.detail.registration}>{o.regStatus[x.registration_status]}</Fact>
             <Fact label={t.detail.deadline}>{x.registration_deadline ? formatDate(locale, x.registration_deadline) : null}</Fact>
             <Fact label={t.detail.maxParticipants}>{x.max_participants}</Fact>

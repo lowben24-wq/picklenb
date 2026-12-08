@@ -113,6 +113,7 @@ const en = {
   },
   card: {
     free: "Free",
+    priceTbc: "Price to be confirmed",
     from: "From",
     newMembers: "Open to new members",
     noNewMembers: "Not accepting members",

@@ -44,7 +44,7 @@ export default async function Page({ params }: Props) {
           sport: "Pickleball",
           url,
           ...(img ? { image: [img] } : {}),
-          startDate: isoInNB(x.start_date, x.start_time),
+          startDate: x.start_time ? isoInNB(x.start_date, x.start_time) : x.start_date,
           ...(x.end_date || x.end_time ? { endDate: isoInNB(x.end_date ?? x.start_date, x.end_time) } : {}),
           eventStatus: "https://schema.org/EventScheduled",
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -63,8 +63,7 @@ export default async function Page({ params }: Props) {
           organizer: { "@type": "Organization", name: x.organizer_name, ...(x.website_url ? { url: x.website_url } : {}) },
           offers: {
             "@type": "Offer",
-            price: x.is_free ? 0 : Number(x.entry_fee ?? 0),
-            priceCurrency: "CAD",
+            ...(x.is_free || x.entry_fee != null ? { price: x.is_free ? 0 : Number(x.entry_fee), priceCurrency: "CAD" } : {}),
             url: x.registration_url ?? url,
             availability:
               x.registration_status === "open"

@@ -115,6 +115,7 @@ const fr: Dict = {
   },
   card: {
     free: "Gratuit",
+    priceTbc: "Prix à confirmer",
     from: "Dès",
     newMembers: "Ouvert aux nouveaux membres",
     noNewMembers: "Complet",
