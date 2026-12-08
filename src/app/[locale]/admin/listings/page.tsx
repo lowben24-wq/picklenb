@@ -1,67 +1,67 @@
 import Link from "next/link";
 import { isLocale, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
-import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/format";
-import { cityName, type City, type ListingStatus, type ListingType } from "@/lib/listings";
+import { getAdminListings, getStatusCounts, STATUSES, TYPES } from "@/lib/admin";
+import { isListingType } from "@/lib/listings";
 import { pick, type SearchParams } from "@/lib/params";
-
-const STATUSES = ["pending", "published", "draft", "rejected", "cancelled", "expired", "all"] as const;
-type Row = { id: string; title: string; status: ListingStatus; submitted_at: string | null; updated_at: string; kind?: string;
-  verified: boolean; sanction_verified?: boolean; city: City | null; type: ListingType };
+import { bulkListings } from "@/app/actions/admin";
+import { BulkBar } from "@/components/admin/AdminClient";
+import { ListingRow, Notice } from "@/components/admin/AdminUI";
 
 export default async function AdminListings({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: SearchParams }) {
   const { locale: l } = await params;
   const locale: Locale = isLocale(l) ? l : "en";
   const t = getDict(locale);
   const sp = await searchParams;
-  const status = pick(sp, "status", STATUSES) ?? "pending";
-  const sb = await createClient();
-  const sel = "id, title, status, submitted_at, updated_at, verified, city:cities(id, slug, name_en, name_fr, region)";
-  const q = <T,>(b: T) => b;
-  const build = (table: "tournaments" | "play_groups" | "clubs", extra = "") => {
-    let b = sb.from(table).select(sel + extra).order(status === "pending" ? "submitted_at" : "updated_at", { ascending: status === "pending" }).limit(200);
-    if (status !== "all") b = b.eq("status", status);
-    return q(b);
-  };
-  const [tr, gr, cl] = await Promise.all([build("tournaments", ", kind, sanction_verified"), build("play_groups"), build("clubs")]);
-  const rows: Row[] = [
-    ...((tr.data ?? []) as unknown as Row[]).map((r) => ({ ...r, type: "tournament" as const })),
-    ...((gr.data ?? []) as unknown as Row[]).map((r) => ({ ...r, type: "group" as const })),
-    ...((cl.data ?? []) as unknown as Row[]).map((r) => ({ ...r, type: "club" as const })),
-  ];
+  const status = pick(sp, "status", [...STATUSES, "all"]) ?? "pending";
+  const type = pick(sp, "type", TYPES) ?? "";
+  const q = typeof sp.q === "string" ? sp.q.replace(/[%_\\]/g, "").trim().slice(0, 80) : "";
+  const types = isListingType(type) ? [type] : TYPES;
+  const [counts, rows] = await Promise.all([getStatusCounts(types), getAdminListings({ status, types, q })]);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const href = (s: string) => `/${locale}/admin/listings?${new URLSearchParams({ status: s, ...(type && { type }), ...(q && { q }) })}`;
+  const selectable = rows.filter((r) => r.kind !== "official").length;
+  const pending = status === "pending";
 
   return (
-    <div>
-      <form className="mb-4 flex items-center gap-2" method="get">
-        <label className="text-sm font-semibold" htmlFor="status">{t.admin.filterStatus}</label>
-        <select id="status" name="status" defaultValue={status} className="input w-auto">
-          {STATUSES.map((s) => <option key={s} value={s}>{s === "all" ? t.admin.all : t.account.status[s]}</option>)}
+    <div className="flex flex-col gap-4">
+      <h2 className="text-2xl font-extrabold">{t.admin.listingsCount}</h2>
+      <Notice sp={sp} locale={locale} />
+      <nav aria-label={t.admin.filterStatus} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {[...STATUSES, "all" as const].map((s) => {
+          const n = s === "all" ? total : counts[s];
+          const active = s === status;
+          return (
+            <Link key={s} href={href(s)} aria-current={active ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${active ? "border-forest bg-forest text-white" : "border-line bg-white text-ink hover:bg-forest-50"}`}>
+              {t.admin.tabs[s]}
+              <span className={`rounded-full px-1.5 text-xs font-bold ${s === "pending" && n ? "bg-red-600 text-white" : active ? "bg-white/20" : "bg-forest-50 text-forest"}`}>{n}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <form method="get" className="flex flex-wrap gap-2">
+        <input type="hidden" name="status" value={status} />
+        <input name="q" defaultValue={q} placeholder={t.admin.searchListings} aria-label={t.admin.searchListings} className="input min-w-0 flex-1 basis-48" />
+        <select name="type" defaultValue={type} aria-label={t.admin.allTypes} className="input w-auto">
+          <option value="">{t.admin.allTypes}</option>
+          {TYPES.map((k) => <option key={k} value={k}>{t.admin.kinds[k]}</option>)}
         </select>
-        <button className="btn-ghost">{t.filters.apply}</button>
+        <button className="btn-ghost">{t.home.search}</button>
       </form>
-      {sp.done && <p className="mb-4 rounded-xl bg-lime/50 p-3 text-sm text-forest">{t.admin.done}</p>}
       {rows.length === 0 ? (
-        <p className="card p-8 text-center text-muted">{status === "pending" ? t.admin.queueEmpty : t.list.empty}</p>
+        <p className="card p-8 text-center text-muted">{pending && !q && !type ? t.admin.queueEmpty : t.list.empty}</p>
+      ) : pending ? (
+        <form action={bulkListings} className="card overflow-hidden">
+          <input type="hidden" name="locale" value={locale} />
+          {selectable > 0 && <BulkBar selectAll={t.admin.selectAll} approve={t.admin.approveSelected} total={selectable} />}
+          <ul className="divide-y divide-line">
+            {rows.map((r) => <ListingRow key={r.id} r={r} locale={locale} action="approve" selectable />)}
+          </ul>
+        </form>
       ) : (
-        <ul className="card divide-y divide-line">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/${locale}/admin/listings/${r.type}/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-forest-50">
-                <span className="min-w-0">
-                  <span className="block text-xs font-semibold uppercase tracking-wide text-muted">
-                    {r.type === "tournament" ? (r.kind === "official" ? t.types.official : t.types.community) : t.types[r.type]}
-                    {" · "}{cityName(r.city, locale)}
-                  </span>
-                  <span className="block truncate font-semibold text-forest">{r.title}</span>
-                </span>
-                <span className="flex items-center gap-2 text-xs text-muted">
-                  {formatDateTime(locale, r.submitted_at ?? r.updated_at)}
-                  <span className="chip">{t.account.status[r.status]}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className="card divide-y divide-line overflow-hidden">
+          {rows.map((r) => <ListingRow key={r.id} r={r} locale={locale} showStatus={status === "all"} />)}
         </ul>
       )}
     </div>

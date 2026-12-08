@@ -5,6 +5,7 @@ import { isLocale, site, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { getSession } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
+import { getAdminListings } from "@/lib/admin";
 import { revalidateListing } from "@/lib/revalidate";
 import { isListingType, listingPath, TABLE, type ListingType } from "@/lib/listings";
 
@@ -19,6 +20,11 @@ async function adminSession(fd: FormData) {
   const { data: ok } = await sb.rpc("is_admin");
   if (ok !== true) redirect(`/${locale}/mfa`);
   return { sb, user, locale };
+}
+
+/** Refreshes the admin pages and the counters in the menu. */
+function refreshAdmin() {
+  revalidatePath("/[locale]/admin", "layout");
 }
 
 async function notifyOwner(
@@ -39,7 +45,7 @@ async function notifyOwner(
 }
 
 export async function moderateListing(fd: FormData) {
-  const { sb, locale } = await adminSession(fd);
+  const { sb, user, locale } = await adminSession(fd);
   const type = String(fd.get("type") ?? "");
   const id = String(fd.get("id") ?? "");
   const op = String(fd.get("op") ?? "");
@@ -75,11 +81,11 @@ export async function moderateListing(fd: FormData) {
       break;
     case "delete": {
       const { error } = await sb.from(TABLE[t]).delete().eq("id", id);
-      if (!error) {
-        const files = [row.image_path, row.logo_path].filter(Boolean);
-        if (files.length) await sb.storage.from("listing-images").remove(files);
-        revalidateListing(t, row.slug);
-      }
+      if (error) redirect(`${back}?error=${encodeURIComponent(error.message.slice(0, 80))}`);
+      const files = [row.image_path, row.logo_path].filter(Boolean);
+      if (files.length) await sb.storage.from("listing-images").remove(files);
+      revalidateListing(t, row.slug);
+      refreshAdmin();
       redirect(`/${locale}/admin/listings?done=deleted`);
     }
   }
@@ -93,15 +99,67 @@ export async function moderateListing(fd: FormData) {
     redirect(`${back}?error=${encodeURIComponent(msg.slice(0, 80))}`);
   }
   revalidateListing(t, row.slug);
+  refreshAdmin();
 
-  if (["approve", "approve_official", "publish_community"].includes(op) && row.status !== "published") {
+  if (row.owner_id === user.id) {
+    // the admin's own listing: no email to yourself
+  } else if (["approve", "approve_official", "publish_community"].includes(op) && row.status !== "published") {
     await notifyOwner(sb, row.owner_id, "approved", row.title, { url: `${site.url}${listingPath(locale, t, row.slug)}` });
   } else if (op === "reject") {
     await notifyOwner(sb, row.owner_id, row.status === "published" ? "unpublished" : "rejected", row.title, { reason });
   } else if (op === "unpublish") {
     await notifyOwner(sb, row.owner_id, "unpublished", row.title, { reason });
   }
-  redirect(op.startsWith("approve") || op === "reject" || op === "publish_community" ? `/${locale}/admin/listings?done=1` : `${back}?done=1`);
+  if (row.status === "pending" && patch.status) {
+    // straight to the next listing waiting for review
+    const next = (await getAdminListings({ status: "pending" }))[0];
+    redirect(next ? `/${locale}/admin/listings/${next.type}/${next.id}?done=1` : `/${locale}/admin?done=1`);
+  }
+  redirect(`${back}?done=1`);
+}
+
+/**
+ * Quick actions from the lists: approve one ("one"), approve the ticked ones
+ * ("op" = bulk + "ids") or close a tournament's registration ("close").
+ * Official tournaments are skipped: their sanction is checked on their own page.
+ */
+export async function bulkListings(fd: FormData) {
+  const { sb, user, locale } = await adminSession(fd);
+  const to = fd.get("back") === "home" ? `/${locale}/admin` : `/${locale}/admin/listings`;
+  let failed = 0;
+
+  const close = fd.get("close");
+  if (close) {
+    const { data } = await sb.from("tournaments").update({ registration_status: "closed" }).eq("id", String(close)).select("slug");
+    if (data?.length) revalidateListing("tournament", data[0].slug);
+    else failed = 1;
+  } else {
+    const one = fd.get("one");
+    const keys = one ? [String(one)] : fd.get("op") === "bulk" ? [...new Set(fd.getAll("ids").map(String))].slice(0, 600) : [];
+    if (!keys.length) redirect(to);
+    for (const key of keys) {
+      const [type, id] = key.split(":");
+      if (!isListingType(type) || !id) {
+        failed++;
+        continue;
+      }
+      let q = sb.from(TABLE[type]).update({ status: "published" }).eq("id", id).eq("status", "pending");
+      if (type === "tournament") q = q.eq("kind", "community");
+      const { data, error } = await q.select("owner_id, title, slug");
+      if (error || !data?.length) {
+        if (error) console.error("bulk approval failed", error.message);
+        failed++;
+        continue;
+      }
+      const row = data[0];
+      revalidateListing(type, row.slug);
+      if (row.owner_id !== user.id) {
+        await notifyOwner(sb, row.owner_id, "approved", row.title, { url: `${site.url}${listingPath(locale, type, row.slug)}` });
+      }
+    }
+  }
+  refreshAdmin();
+  redirect(failed ? `${to}?failed=${failed}` : `${to}?done=1`);
 }
 
 export async function setSuspended(fd: FormData) {
@@ -113,9 +171,9 @@ export async function setSuspended(fd: FormData) {
 }
 
 export async function resolveReport(fd: FormData) {
-  const { sb, user, locale } = await adminSession(fd);
+  const { sb, user } = await adminSession(fd);
   const id = String(fd.get("id") ?? "");
   const status = fd.get("status") === "dismissed" ? "dismissed" : "resolved";
   await sb.from("reports").update({ status, resolved_by: user.id, resolved_at: new Date().toISOString() }).eq("id", id);
-  revalidatePath(`/${locale}/admin/reports`);
+  refreshAdmin();
 }

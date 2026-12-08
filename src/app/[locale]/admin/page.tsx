@@ -1,99 +1,85 @@
 import Link from "next/link";
-import { isLocale, site, type Locale } from "@/config/site";
+import { isLocale, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminListings, getStaleRegistrations, getTodoCounts } from "@/lib/admin";
 import { listingPath, type ListingType } from "@/lib/listings";
+import type { SearchParams } from "@/lib/params";
+import { bulkListings } from "@/app/actions/admin";
+import { ListingRow, Notice, Stat, TodoBanner, VisitChart } from "@/components/admin/AdminUI";
 
-type Stats = Record<string, number> & {
-  top_listings: { type: ListingType; id: string; views: number; clicks: number; title: string; slug: string }[];
-};
+type Top = { type: ListingType; id: string; views: number; clicks: number; title: string | null; slug: string };
+const SHOWN = 5;
 
-function Stat({ label, value, href }: { label: string; value: number | string; href?: string }) {
-  const body = (
-    <>
-      <p className="text-3xl font-extrabold text-forest">{value}</p>
-      <p className="mt-1 text-sm text-muted">{label}</p>
-    </>
-  );
-  return href ? <Link href={href} className="card p-5 hover:border-forest">{body}</Link> : <div className="card p-5">{body}</div>;
-}
-
-export default async function AdminDashboard({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AdminHome({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: SearchParams }) {
   const { locale: l } = await params;
   const locale: Locale = isLocale(l) ? l : "en";
   const t = getDict(locale).admin;
   const sb = await createClient();
-  const [{ data }, { data: visits }] = await Promise.all([sb.rpc("admin_stats"), sb.rpc("admin_visit_stats")]);
-  const s = (data ?? { top_listings: [] }) as Stats;
-  const n = (k: string) => s[k] ?? 0;
-  const v = (visits ?? {}) as Record<string, number | string | null>;
-  const vn = (k: string) => Number(v[k] ?? 0).toLocaleString(locale === "fr" ? "fr-CA" : "en-CA");
-  const since = typeof v.since === "string"
-    ? new Date(`${v.since}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-CA" : "en-CA", { day: "numeric", month: "long", year: "numeric" })
-    : null;
-
+  const [sp, counts, pending, stale, { data: stats }, { data: visits }, { data: daily }] = await Promise.all([
+    searchParams, getTodoCounts(), getAdminListings({ status: "pending" }), getStaleRegistrations(),
+    sb.rpc("admin_stats"), sb.rpc("admin_visit_stats"), sb.rpc("admin_visit_daily"),
+  ]);
+  const s = (stats ?? {}) as Record<string, number>;
+  const top = ((stats as { top_listings?: Top[] } | null)?.top_listings ?? []).filter((x) => x.title).slice(0, 5);
+  const v = (visits ?? {}) as Record<string, number>;
+  const published = ["official_published", "community_published", "groups_published", "clubs_published"].reduce((n, k) => n + (s[k] ?? 0), 0);
+  const base = `/${locale}/admin`;
   return (
-    <div className="flex flex-col gap-10">
-      <section>
-        <h2 className="mb-3 text-lg font-bold">{t.visitors}</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label={t.visitorsToday} value={vn("visitors_today")} />
-          <Stat label={t.visitors7} value={vn("visitors_7d")} />
-          <Stat label={t.visitors30} value={vn("visitors_30d")} />
-          <Stat label={t.visitorsTotal} value={vn("visitors_total")} />
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          {t.visitorsNote}
-          {since && ` ${t.visitorsSince} ${since}.`}
-        </p>
+    <div className="flex flex-col gap-8">
+      <Notice sp={sp} locale={locale} />
+      <TodoBanner counts={counts} locale={locale} />
+
+      {(pending.length > 0 || stale.length > 0) && (
+        <form action={bulkListings} className="flex flex-col gap-8">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="back" value="home" />
+          {pending.length > 0 && (
+            <section>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold">{t.pending}</h2>
+                <Link href={`${base}/listings`} className="shrink-0 text-sm font-semibold text-forest underline underline-offset-4">{t.seeAll(counts.pending)}</Link>
+              </div>
+              <ul className="card divide-y divide-line overflow-hidden">
+                {pending.slice(0, SHOWN).map((r) => <ListingRow key={r.id} r={r} locale={locale} action="approve" />)}
+              </ul>
+            </section>
+          )}
+          {stale.length > 0 && (
+            <section>
+              <h2 className="text-lg font-bold">{t.staleTitle} ({stale.length})</h2>
+              <p className="mb-3 text-sm text-muted">{t.staleText}</p>
+              <ul className="card divide-y divide-line overflow-hidden">
+                {stale.map((r) => <ListingRow key={r.id} r={r} locale={locale} action="close" />)}
+              </ul>
+            </section>
+          )}
+        </form>
+      )}
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label={t.visitors7d} value={v.visitors_7d ?? 0} href={`${base}/stats`} />
+        <Stat label={t.visitors30d} value={v.visitors_30d ?? 0} href={`${base}/stats`} />
+        <Stat label={t.publishedTotal} value={published} href={`${base}/listings?status=published`} />
+        <Stat label={t.users} value={s.users_total ?? 0} href={`${base}/users`} />
       </section>
 
-      <section>
-        <h2 className="mb-3 text-lg font-bold">{t.community}</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label={t.pending} value={n("pending_total")} href={`/${locale}/admin/listings`} />
-          <Stat label={t.reportsOpen} value={n("reports_open")} href={`/${locale}/admin/reports`} />
-          <Stat label={t.usersTotal} value={n("users_total")} href={`/${locale}/admin/users`} />
-          <Stat label={t.usersNew7} value={n("users_new_7d")} />
-          <Stat label={t.usersNew30} value={n("users_new_30d")} />
-          <Stat label={t.created30} value={n("listings_created_30d")} />
-          <Stat label={t.official} value={n("official_published")} />
-          <Stat label={t.communityT} value={n("community_published")} />
-          <Stat label={t.groups} value={n("groups_published")} />
-          <Stat label={t.clubs} value={n("clubs_published")} />
-        </div>
-      </section>
+      {Array.isArray(daily) && daily.length > 0 && (
+        <VisitChart locale={locale} data={daily.map((d: { day: string; visitors: number }) => ({ day: d.day, visitors: Number(d.visitors) }))} />
+      )}
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">{t.listingViews}</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label={`${t.listingViews} · ${t.today}`} value={n("views_today")} />
-          <Stat label={`${t.listingViews} · ${t.d7}`} value={n("views_7d")} />
-          <Stat label={`${t.listingViews} · ${t.d30}`} value={n("views_30d")} />
-          <Stat label={`${t.outbound} · ${t.d30}`} value={n("clicks_30d")} />
-        </div>
-        <h3 className="mt-6 mb-2 font-bold">{t.topListings}</h3>
-        {s.top_listings?.length ? (
+        <h2 className="mb-3 text-lg font-bold">{t.topListings}</h2>
+        {top.length ? (
           <ol className="card divide-y divide-line">
-            {s.top_listings.map((x) => (
+            {top.map((x) => (
               <li key={x.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <Link href={listingPath(locale, x.type, x.slug)} className="truncate font-medium text-forest hover:underline">{x.title}</Link>
                 <span className="shrink-0 text-muted">{x.views} {t.viewsLabel} · {x.clicks} {t.clicksLabel}</span>
               </li>
             ))}
           </ol>
-        ) : (
-          <p className="text-sm text-muted">{t.noData}</p>
-        )}
-      </section>
-
-      <section className="card p-5">
-        <h2 className="text-lg font-bold">{t.traffic}</h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted">{t.trafficNote}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <a href={site.analyticsLinks.cloudflare} target="_blank" rel="noopener noreferrer" className="btn-primary">{t.openCloudflare}</a>
-          <a href={site.analyticsLinks.searchConsole} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t.openSearchConsole}</a>
-        </div>
+        ) : <p className="text-sm text-muted">{t.noData}</p>}
       </section>
     </div>
   );

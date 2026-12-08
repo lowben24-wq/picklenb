@@ -53,16 +53,50 @@ export function LangSwitch({ locale }: { locale: Locale }) {
   );
 }
 
+/** Number of items waiting for the admin (null: not an admin). Only asks the server in a browser that has opened the admin. */
+function useAdminCount(signedIn: boolean | null) {
+  const pathname = usePathname();
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!signedIn) return setCount(null);
+    try {
+      if (!localStorage.getItem("pnb-admin")) return;
+    } catch {
+      return;
+    }
+    let live = true;
+    fetch("/api/admin/pending")
+      .then((r) => r.json())
+      .then((d) => { if (live) setCount(d.admin ? d.count : null); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [pathname, signedIn]);
+  return count;
+}
+
+const CountBadge = ({ n, className = "" }: { n: number; className?: string }) =>
+  n > 0 ? <span className={`absolute -right-1 -top-1.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-bold leading-5 text-white ${className}`}>{n}</span> : null;
+
 /** Sign in + Create an account, or My account once signed in. */
 export function AuthLinks({ locale }: { locale: Locale }) {
   const signedIn = useSignedIn();
+  const adminCount = useAdminCount(signedIn);
   const t = getDict(locale);
   if (signedIn === null) return <span className="inline-block w-24" aria-hidden />;
   if (signedIn) {
     return (
-      <Link href={`/${locale}/account`} className="btn-ghost whitespace-nowrap px-3 py-1.5 sm:px-4">
-        {t.nav.account}
-      </Link>
+      <>
+        {adminCount !== null && (
+          <Link href={`/${locale}/admin`} className="relative hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-forest hover:bg-forest-50 sm:block">
+            Admin <CountBadge n={adminCount} />
+          </Link>
+        )}
+        {/* phones: no room for the Admin link, so the badge sits on the account button */}
+        <Link href={`/${locale}/account`} className="btn-ghost relative whitespace-nowrap px-3 py-1.5 sm:px-4">
+          {t.nav.account}
+          {adminCount !== null && <CountBadge n={adminCount} className="sm:hidden" />}
+        </Link>
+      </>
     );
   }
   return (

@@ -426,6 +426,12 @@ test("anonymous visitor counts: unique per window, admin-only", async () => {
   // 30 days (from today-29): today new / 60 only
   assert.equal(s.visitors_30d, 2);
   assert.equal(s.visitors_total, 1);
+  const daily = (await db.query("select * from public.admin_visit_daily()")).rows;
+  assert.equal(daily.length, 30);
+  assert.equal(Number(daily[29].visitors), 4);
+  assert.equal(Number(daily[24].visitors), 2);
+  await asUser(U.alice);
+  await rejects(db.query("select * from public.admin_visit_daily()"), /forbidden/);
 });
 
 test("listings can be bilingual; other languages are rejected", async () => {
