@@ -49,7 +49,7 @@ function Sidebar({
   const t = getDict(locale);
   const url = `${site.url}${listingPath(locale, type, slug)}`;
   return (
-    <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+    <aside className="flex min-w-0 flex-col gap-4 @4xl:sticky @4xl:top-24 @4xl:self-start">
       <div className="card flex flex-col gap-2 p-5">
         {actions.map((a) =>
           a.external && !preview ? (
@@ -98,7 +98,12 @@ function list<T extends string>(values: T[] | null | undefined, labels: Record<s
 }
 
 function Layout({ children, sidebar }: { children: React.ReactNode; sidebar: React.ReactNode }) {
-  return <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">{children}{sidebar}</div>;
+  // Two columns depend on the space available, not the screen: the admin and form previews are narrower.
+  return (
+    <div className="@container mt-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 @4xl:grid-cols-[minmax(0,1fr)_20rem]">{children}{sidebar}</div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
