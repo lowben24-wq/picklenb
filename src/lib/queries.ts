@@ -271,6 +271,20 @@ export async function listingsInCity(cityId: number) {
   };
 }
 
+/** Every public tournament of a year (upcoming and past), by date. */
+export const tournamentsInYear = cache(async (year: number): Promise<Tournament[]> => {
+  const sb = publicClient();
+  if (!sb) return [];
+  const { data } = await sb
+    .from("tournaments")
+    .select(SELECT)
+    .in("status", ["published", "expired"])
+    .gte("start_date", `${year}-01-01`)
+    .lte("start_date", `${year}-12-31`)
+    .order("start_date");
+  return (data ?? []) as Tournament[];
+});
+
 /** Everything published, for the sitemap. */
 export async function allPublishedSlugs() {
   const sb = publicClient();
