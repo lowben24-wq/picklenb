@@ -29,7 +29,7 @@ const fr: Dict = {
     skip: "Aller au contenu",
   },
   home: {
-    heroTitle: "Votre prochaine partie de pickleball commence ici.",
+    heroTitle: "Votre prochaine partie de pickleball au Nouveau-Brunswick commence ici.",
     heroText:
       "Découvrez les tournois, trouvez des groupes et explorez les clubs de pickleball partout au Nouveau-Brunswick.",
     searchPlaceholder: "Ville, tournoi, groupe ou club",

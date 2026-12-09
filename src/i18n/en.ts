@@ -28,7 +28,7 @@ const en = {
     skip: "Skip to content",
   },
   home: {
-    heroTitle: "Your next pickleball game starts here.",
+    heroTitle: "Your next pickleball game in New Brunswick starts here.",
     heroText: "Discover tournaments, find groups and explore pickleball clubs across New Brunswick.",
     searchPlaceholder: "City, tournament, group or club",
     search: "Search",

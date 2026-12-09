@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isLocale } from "@/config/site";
+import { isLocale, site } from "@/config/site";
 import { getGroup, cityPageHref } from "@/lib/queries";
-import { cityName, imageUrl } from "@/lib/listings";
+import { cityName, imageUrl, listingPath } from "@/lib/listings";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMeta } from "@/lib/seo";
+import { listingCrumbs } from "@/lib/crumbs";
 import { GroupDetail } from "@/components/ListingDetail";
 
 export const revalidate = 300;
@@ -26,5 +28,27 @@ export default async function Page({ params }: Props) {
   if (!isLocale(locale)) notFound();
   const x = await getGroup(slug);
   if (!x) notFound();
-  return <GroupDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} />;
+  const img = imageUrl(x.image_path);
+  // No contact details here: a group's email or phone may belong to a private person.
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "SportsOrganization",
+          name: x.title,
+          description: x.summary,
+          sport: "Pickleball",
+          url: `${site.url}${listingPath(locale, "group", x.slug)}`,
+          ...(img ? { image: img } : {}),
+          areaServed: { "@type": "City", name: cityName(x.city, "en") },
+          location: {
+            "@type": "Place",
+            address: { "@type": "PostalAddress", addressLocality: cityName(x.city, "en"), addressRegion: "NB", addressCountry: "CA" },
+          },
+        }}
+      />
+      <GroupDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} crumbs={await listingCrumbs(locale, "group", x)} />
+    </>
+  );
 }

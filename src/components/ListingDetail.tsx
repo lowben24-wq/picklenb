@@ -3,6 +3,7 @@
 import { site, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import Link from "next/link";
+import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { formatDate, formatDateTime, formatPrice, formatTime, todayNB } from "@/lib/format";
 import { cityName, imageUrl, listingPath, type Club, type Group, type ListingType, type Tournament } from "@/lib/listings";
 import { ShareButtons, TrackView, TrackedLink } from "./Client";
@@ -12,7 +13,7 @@ import { LangChip, Placeholder } from "./ListingCards";
 
 // preview: form preview / admin review (no tracking, share or report).
 // liveLinks: in admin review, outbound links stay clickable (new tab, no tracking).
-type Opts = { locale: Locale; preview?: boolean; liveLinks?: boolean; previewImage?: string | null; cityHref?: string };
+type Opts = { locale: Locale; preview?: boolean; liveLinks?: boolean; previewImage?: string | null; cityHref?: string; crumbs?: Crumb[] };
 
 /** City name; a link to the city page when there is one. */
 function CityLabel({ name, href }: { name: string; href?: string }) {
@@ -112,7 +113,7 @@ function Layout({ children, sidebar }: { children: React.ReactNode; sidebar: Rea
 }
 
 // ---------------------------------------------------------------------------
-export function TournamentDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref }: Opts & { item: Tournament }) {
+export function TournamentDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, crumbs }: Opts & { item: Tournament }) {
   const t = getDict(locale);
   const o = t.options;
   const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
@@ -134,6 +135,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
 
   return (
     <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
+      {!preview && crumbs && <Breadcrumbs items={crumbs} current={x.title} />}
       {!preview && !ended && <TrackView type="tournament" id={x.id} />}
       {ended && (
         <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
@@ -207,7 +209,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
 }
 
 // ---------------------------------------------------------------------------
-export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref }: Opts & { item: Group }) {
+export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, crumbs }: Opts & { item: Group }) {
   const t = getDict(locale);
   const o = t.options;
   const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
@@ -223,6 +225,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage,
 
   return (
     <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
+      {!preview && crumbs && <Breadcrumbs items={crumbs} current={x.title} />}
       {!preview && <TrackView type="group" id={x.id} />}
       <Hero src={img} label={t.types.group} />
       <div className="mt-6 flex flex-wrap gap-2">
@@ -270,7 +273,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage,
 }
 
 // ---------------------------------------------------------------------------
-export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, previewLogo }: Opts & { item: Club; previewLogo?: string | null }) {
+export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, crumbs, previewLogo }: Opts & { item: Club; previewLogo?: string | null }) {
   const t = getDict(locale);
   const o = t.options;
   const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
@@ -286,6 +289,7 @@ export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, 
 
   return (
     <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
+      {!preview && crumbs && <Breadcrumbs items={crumbs} current={x.title} />}
       {!preview && <TrackView type="club" id={x.id} />}
       <Hero src={img} label={t.types.club} />
       <div className="mt-6 flex items-center gap-4">

@@ -4,6 +4,7 @@ import { isLocale, site } from "@/config/site";
 import { getClub, cityPageHref } from "@/lib/queries";
 import { cityName, imageUrl, listingPath } from "@/lib/listings";
 import { pageMeta } from "@/lib/seo";
+import { listingCrumbs } from "@/lib/crumbs";
 import { ClubDetail } from "@/components/ListingDetail";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -52,7 +53,7 @@ export default async function Page({ params }: Props) {
           ...(x.contact_phone ? { telephone: x.contact_phone } : {}),
         }}
       />
-      <ClubDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} />
+      <ClubDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} crumbs={await listingCrumbs(locale, "club", x)} />
     </>
   );
 }

@@ -6,6 +6,7 @@ import { getTournament, cityPageHref } from "@/lib/queries";
 import { cityName, imageUrl, listingPath } from "@/lib/listings";
 import { isoInNB, formatShortDate } from "@/lib/format";
 import { pageMeta } from "@/lib/seo";
+import { listingCrumbs } from "@/lib/crumbs";
 import { TournamentDetail } from "@/components/ListingDetail";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -74,7 +75,7 @@ export default async function Page({ params }: Props) {
           },
         }}
       />
-      <TournamentDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} />
+      <TournamentDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} crumbs={await listingCrumbs(locale, "tournament", x)} />
     </>
   );
 }

@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { getAdminListings } from "@/lib/admin";
 import { revalidateListing } from "@/lib/revalidate";
+import { pingIndexNow } from "@/lib/indexnow";
 import { isListingType, listingPath, TABLE, type ListingType } from "@/lib/listings";
 
 // Every function re-checks admin rights (role + MFA) through the database;
@@ -100,6 +101,10 @@ export async function moderateListing(fd: FormData) {
   }
   revalidateListing(t, row.slug);
   refreshAdmin();
+  // the public page appeared or disappeared: tell the search engines
+  if (patch.status && (patch.status === "published" || row.status === "published")) {
+    await pingIndexNow((["fr", "en"] as Locale[]).map((l) => listingPath(l, t, row.slug)));
+  }
 
   if (row.owner_id === user.id) {
     // the admin's own listing: no email to yourself
@@ -127,6 +132,7 @@ export async function bulkListings(fd: FormData) {
   const { sb, user, locale } = await adminSession(fd);
   const to = fd.get("back") === "home" ? `/${locale}/admin` : `/${locale}/admin/listings`;
   let failed = 0;
+  const published: string[] = [];
 
   const close = fd.get("close");
   if (close) {
@@ -153,12 +159,14 @@ export async function bulkListings(fd: FormData) {
       }
       const row = data[0];
       revalidateListing(type, row.slug);
+      published.push(listingPath("fr", type, row.slug), listingPath("en", type, row.slug));
       if (row.owner_id !== user.id) {
         await notifyOwner(sb, row.owner_id, "approved", row.title, { url: `${site.url}${listingPath(locale, type, row.slug)}` });
       }
     }
   }
   refreshAdmin();
+  await pingIndexNow(published);
   redirect(failed ? `${to}?failed=${failed}` : `${to}?done=1`);
 }
 
