@@ -594,6 +594,20 @@ const en = {
     backHome: "Back to home",
     cityTitle: (city: string) => `Pickleball in ${city}`,
     cityIntro: (city: string) => `Tournaments, groups and clubs in ${city}, New Brunswick.`,
+    citiesLink: "Pickleball by city",
+    citiesTitle: "Pickleball by city in New Brunswick",
+    citiesIntro: "New Brunswick cities where PickleNB lists pickleball tournaments, groups or clubs.",
+    citiesEmpty: "City pages will appear as soon as a city has a few listings.",
+    otherCities: "Other cities",
+    byCity: "By city",
+    allCities: "All cities",
+    counts: (n: { tournaments: number; groups: number; clubs: number }) =>
+      [
+        n.tournaments && `${n.tournaments} upcoming tournament${n.tournaments > 1 ? "s" : ""}`,
+        n.groups && `${n.groups} group${n.groups > 1 ? "s" : ""}`,
+        n.clubs && `${n.clubs} club${n.clubs > 1 ? "s" : ""}`,
+      ].filter(Boolean).join(" · "),
+    citySummary: (city: string, counts: string) => `Currently in ${city}: ${counts}.`,
   },
   email: {
     adminNewSubject: (kind: string, isUpdate: boolean) =>

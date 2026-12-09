@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/config/site";
-import { getGroup } from "@/lib/queries";
+import { getGroup, cityPageHref } from "@/lib/queries";
 import { cityName, imageUrl } from "@/lib/listings";
 import { pageMeta } from "@/lib/seo";
 import { GroupDetail } from "@/components/ListingDetail";
@@ -26,5 +26,5 @@ export default async function Page({ params }: Props) {
   if (!isLocale(locale)) notFound();
   const x = await getGroup(slug);
   if (!x) notFound();
-  return <GroupDetail item={x} locale={locale} />;
+  return <GroupDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} />;
 }

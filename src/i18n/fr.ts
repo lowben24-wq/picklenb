@@ -605,6 +605,20 @@ const fr: Dict = {
     backHome: "Retour à l’accueil",
     cityTitle: (city: string) => `Pickleball à ${city}`,
     cityIntro: (city: string) => `Tournois, groupes et clubs à ${city}, Nouveau-Brunswick.`,
+    citiesLink: "Pickleball par ville",
+    citiesTitle: "Pickleball par ville au Nouveau-Brunswick",
+    citiesIntro: "Les villes du Nouveau-Brunswick où PickleNB recense des tournois, des groupes ou des clubs de pickleball.",
+    citiesEmpty: "Les pages par ville apparaîtront dès qu’une ville comptera quelques annonces.",
+    otherCities: "Autres villes",
+    byCity: "Par ville",
+    allCities: "Toutes les villes",
+    counts: (n: { tournaments: number; groups: number; clubs: number }) =>
+      [
+        n.tournaments && `${n.tournaments} tournoi${n.tournaments > 1 ? "s" : ""} à venir`,
+        n.groups && `${n.groups} groupe${n.groups > 1 ? "s" : ""}`,
+        n.clubs && `${n.clubs} club${n.clubs > 1 ? "s" : ""}`,
+      ].filter(Boolean).join(" · "),
+    citySummary: (city: string, counts: string) => `Actuellement à ${city} : ${counts}.`,
   },
   email: {
     adminNewSubject: (kind: string, isUpdate: boolean) =>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, site } from "@/config/site";
-import { getClub } from "@/lib/queries";
+import { getClub, cityPageHref } from "@/lib/queries";
 import { cityName, imageUrl, listingPath } from "@/lib/listings";
 import { pageMeta } from "@/lib/seo";
 import { ClubDetail } from "@/components/ListingDetail";
@@ -52,7 +52,7 @@ export default async function Page({ params }: Props) {
           ...(x.contact_phone ? { telephone: x.contact_phone } : {}),
         }}
       />
-      <ClubDetail item={x} locale={locale} />
+      <ClubDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} />
     </>
   );
 }

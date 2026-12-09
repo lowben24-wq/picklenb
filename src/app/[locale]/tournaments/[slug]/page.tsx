@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, site } from "@/config/site";
 import { getDict } from "@/i18n";
-import { getTournament } from "@/lib/queries";
+import { getTournament, cityPageHref } from "@/lib/queries";
 import { cityName, imageUrl, listingPath } from "@/lib/listings";
 import { isoInNB, formatShortDate } from "@/lib/format";
 import { pageMeta } from "@/lib/seo";
@@ -74,7 +74,7 @@ export default async function Page({ params }: Props) {
           },
         }}
       />
-      <TournamentDetail item={x} locale={locale} />
+      <TournamentDetail item={x} locale={locale} cityHref={await cityPageHref(locale, x.city_id)} />
     </>
   );
 }

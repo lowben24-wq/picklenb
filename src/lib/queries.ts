@@ -207,9 +207,12 @@ export async function listPastTournaments(f: { kind?: "official" | "community"; 
 }
 
 /** Number of published listings per city id (for city pages and the sitemap). */
-export const cityListingCounts = cache(async (): Promise<Map<number, number>> => {
+export interface CityCounts { tournaments: number; groups: number; clubs: number; total: number }
+
+/** Published listings per city and type (upcoming tournaments only). */
+export const cityTypeCounts = cache(async (): Promise<Map<number, CityCounts>> => {
   const sb = publicClient();
-  const counts = new Map<number, number>();
+  const counts = new Map<number, CityCounts>();
   if (!sb) return counts;
   const today = todayNB();
   const [t, g, c] = await Promise.all([
@@ -217,10 +220,39 @@ export const cityListingCounts = cache(async (): Promise<Map<number, number>> =>
     sb.from("play_groups").select("city_id").eq("status", "published"),
     sb.from("clubs").select("city_id").eq("status", "published"),
   ]);
-  for (const r of [...(t.data ?? []), ...(g.data ?? []), ...(c.data ?? [])] as { city_id: number }[]) {
-    counts.set(r.city_id, (counts.get(r.city_id) ?? 0) + 1);
-  }
+  const add = (rows: { city_id: number }[] | null, key: "tournaments" | "groups" | "clubs") => {
+    for (const r of rows ?? []) {
+      const x = counts.get(r.city_id) ?? { tournaments: 0, groups: 0, clubs: 0, total: 0 };
+      x[key]++;
+      x.total++;
+      counts.set(r.city_id, x);
+    }
+  };
+  add(t.data, "tournaments");
+  add(g.data, "groups");
+  add(c.data, "clubs");
   return counts;
+});
+
+export const cityListingCounts = cache(async (): Promise<Map<number, number>> =>
+  new Map([...(await cityTypeCounts())].map(([id, x]) => [id, x.total])),
+);
+
+/** Path of a city's page, or undefined when the city does not have one yet. */
+export async function cityPageHref(locale: string, cityId: number | null | undefined) {
+  if (!cityId) return undefined;
+  const n = (await cityListingCounts()).get(cityId) ?? 0;
+  const city = (await getCities()).find((c) => c.id === cityId);
+  return city && n >= site.cityPageMinListings ? `/${locale}/cities/${city.slug}` : undefined;
+}
+
+/** Cities that have their own page (enough real listings), most active first. */
+export const citiesWithPages = cache(async () => {
+  const [cities, counts] = await Promise.all([getCities(), cityTypeCounts()]);
+  return cities
+    .map((city) => ({ city, counts: counts.get(city.id) ?? { tournaments: 0, groups: 0, clubs: 0, total: 0 } }))
+    .filter((x) => x.counts.total >= site.cityPageMinListings)
+    .sort((a, b) => b.counts.total - a.counts.total || a.city.slug.localeCompare(b.city.slug));
 });
 
 export async function listingsInCity(cityId: number) {

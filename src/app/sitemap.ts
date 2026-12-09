@@ -15,7 +15,7 @@ function entry(path: string, lastModified?: string, priority = 0.6): MetadataRou
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [slugs, cities, counts] = await Promise.all([allPublishedSlugs(), getCities(), cityListingCounts()]);
-  const fixed = ["", "/tournaments/official", "/tournaments/community", "/tournaments/past", "/groups", "/clubs"].map((p) =>
+  const fixed = ["", "/tournaments/official", "/tournaments/community", "/tournaments/past", "/groups", "/clubs", "/cities"].map((p) =>
     entry(p, undefined, p === "" ? 1 : 0.8),
   );
   const legal = ["/about", "/contact", "/terms", "/privacy"].map((p) => entry(p, undefined, 0.2));

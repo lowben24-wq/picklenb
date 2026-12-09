@@ -12,7 +12,12 @@ import { LangChip, Placeholder } from "./ListingCards";
 
 // preview: form preview / admin review (no tracking, share or report).
 // liveLinks: in admin review, outbound links stay clickable (new tab, no tracking).
-type Opts = { locale: Locale; preview?: boolean; liveLinks?: boolean; previewImage?: string | null };
+type Opts = { locale: Locale; preview?: boolean; liveLinks?: boolean; previewImage?: string | null; cityHref?: string };
+
+/** City name; a link to the city page when there is one. */
+function CityLabel({ name, href }: { name: string; href?: string }) {
+  return href ? <Link href={href} className="underline-offset-4 hover:text-forest hover:underline">{name}</Link> : <>{name}</>;
+}
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   if (children === null || children === undefined || children === "" || children === false) return null;
@@ -107,7 +112,7 @@ function Layout({ children, sidebar }: { children: React.ReactNode; sidebar: Rea
 }
 
 // ---------------------------------------------------------------------------
-export function TournamentDetail({ item: x, locale, preview, liveLinks, previewImage }: Opts & { item: Tournament }) {
+export function TournamentDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref }: Opts & { item: Tournament }) {
   const t = getDict(locale);
   const o = t.options;
   const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
@@ -150,7 +155,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
       <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{x.title}</h1>
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
         <span className="flex items-center gap-1.5"><IconCalendar /> {when}</span>
-        <span className="flex items-center gap-1.5"><IconPin /> {cityName(x.city, locale)}</span>
+        <span className="flex items-center gap-1.5"><IconPin /> <CityLabel name={cityName(x.city, locale)} href={preview ? undefined : cityHref} /></span>
       </p>
 
       <Layout
@@ -202,7 +207,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
 }
 
 // ---------------------------------------------------------------------------
-export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage }: Opts & { item: Group }) {
+export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref }: Opts & { item: Group }) {
   const t = getDict(locale);
   const o = t.options;
   const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
@@ -229,7 +234,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage 
         <LangChip lang={x.content_lang} locale={locale} />
       </div>
       <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{x.title}</h1>
-      <p className="mt-3 flex items-center gap-1.5 text-muted"><IconPin /> {cityName(x.city, locale)}</p>
+      <p className="mt-3 flex items-center gap-1.5 text-muted"><IconPin /> <CityLabel name={cityName(x.city, locale)} href={preview ? undefined : cityHref} /></p>
 
       <Layout sidebar={<Sidebar type="group" id={x.id} actions={actions} locale={locale} preview={preview} liveLinks={liveLinks} title={x.title} slug={x.slug} />}>
         <div>
@@ -265,7 +270,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage 
 }
 
 // ---------------------------------------------------------------------------
-export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, previewLogo }: Opts & { item: Club; previewLogo?: string | null }) {
+export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, previewLogo }: Opts & { item: Club; previewLogo?: string | null }) {
   const t = getDict(locale);
   const o = t.options;
   const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
@@ -297,7 +302,7 @@ export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, 
         </div>
       </div>
       <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{x.title}</h1>
-      <p className="mt-3 flex items-center gap-1.5 text-muted"><IconPin /> {cityName(x.city, locale)}</p>
+      <p className="mt-3 flex items-center gap-1.5 text-muted"><IconPin /> <CityLabel name={cityName(x.city, locale)} href={preview ? undefined : cityHref} /></p>
 
       <Layout sidebar={<Sidebar type="club" id={x.id} actions={actions} locale={locale} preview={preview} liveLinks={liveLinks} title={x.title} slug={x.slug} />}>
         <div>

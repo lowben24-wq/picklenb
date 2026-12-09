@@ -7,6 +7,7 @@ import { listGroups, listTournaments } from "@/lib/queries";
 import { CardGrid, GroupCard, TournamentCard } from "@/components/ListingCards";
 import { IconBuilding, IconSearch, IconShield, IconTrophy, IconUsers } from "@/components/Icons";
 import { JsonLd } from "@/components/JsonLd";
+import { CityLinks } from "@/components/CityLinks";
 import { pageMeta } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -110,6 +111,8 @@ export default async function Home({ params }: Props) {
           <p className="card p-8 text-center text-muted">{t.home.noUpcoming}</p>
         )}
       </section>
+
+      <CityLinks locale={locale} />
 
       {/* Recent groups */}
       <section className="container-x mt-16">

@@ -19,6 +19,7 @@ export function Footer({ locale }: { locale: Locale }) {
           <Link href={`/${locale}/tournaments/past`} className="hover:text-lime">{t.list.pastLink}</Link>
           <Link href={`/${locale}/groups`} className="hover:text-lime">{t.nav.groups}</Link>
           <Link href={`/${locale}/clubs`} className="hover:text-lime">{t.nav.clubs}</Link>
+          <Link href={`/${locale}/cities`} className="hover:text-lime">{t.pages.citiesLink}</Link>
         </nav>
         <nav className="flex flex-col gap-2 text-sm" aria-label="Legal">
           <Link href={`/${locale}/about`} className="hover:text-lime">{t.footer.about}</Link>
