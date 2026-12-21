@@ -2,36 +2,14 @@ import Link from "next/link";
 import type { Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { formatPrice, formatShortDate } from "@/lib/format";
-import { cityName, imageUrl, listingPath, type Club, type ContentLang, type Group, type Tournament } from "@/lib/listings";
+import { cityName, displayImage, imageUrl, listingPath, type Club, type ContentLang, type Group, type Tournament } from "@/lib/listings";
 import { IconCalendar, IconPin, IconShield, IconUsers } from "./Icons";
 
-/** Brand placeholder when no image was provided: a stylised pickleball. */
-export function Placeholder({ label, compact = false }: { label: string; compact?: boolean }) {
-  return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-forest">
-      <svg viewBox="0 0 100 100" className={compact ? "h-16 w-16" : "h-24 w-24"} aria-hidden>
-        <circle cx="50" cy="50" r="40" fill="#C9F568" />
-        {[
-          [50, 26], [33, 36], [67, 36], [28, 55], [50, 50], [72, 55], [38, 72], [62, 72],
-        ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="4.2" fill="#152D24" opacity="0.85" />
-        ))}
-      </svg>
-      <span className="absolute bottom-2 left-3 text-[11px] font-semibold uppercase tracking-wider text-lime/80">{label}</span>
-    </div>
-  );
-}
-
-function Media({ path, label }: { path: string | null; label: string }) {
-  const src = imageUrl(path);
+function Media({ path, id }: { path: string | null; id: string }) {
   return (
     <div className="aspect-[16/9] w-full overflow-hidden rounded-t-[var(--radius-card)] bg-forest-50">
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-      ) : (
-        <Placeholder label={label} />
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={displayImage(path, id)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
     </div>
   );
 }
@@ -65,7 +43,7 @@ export function TournamentCard({ t: item, locale, past = false }: { t: Tournamen
   const reg = t.options.regStatus[item.registration_status];
   return (
     <article className={cardClass}>
-      <Media path={item.image_path} label={item.kind === "official" ? t.types.official : t.types.community} />
+      <Media path={item.image_path} id={item.id} />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           {item.kind === "official" ? (
@@ -102,7 +80,7 @@ export function GroupCard({ g, locale }: { g: Group; locale: Locale }) {
   const t = getDict(locale);
   return (
     <article className={cardClass}>
-      <Media path={g.image_path} label={t.types.group} />
+      <Media path={g.image_path} id={g.id} />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex flex-wrap gap-1.5">
           <span className={g.accepts_new_members ? "chip-lime" : "chip bg-gray-100 text-muted"}>
@@ -134,7 +112,7 @@ export function ClubCard({ c, locale }: { c: Club; locale: Locale }) {
   return (
     <article className={cardClass}>
       <div className="relative">
-        <Media path={c.image_path} label={t.types.club} />
+        <Media path={c.image_path} id={c.id} />
         {logo && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} alt="" loading="lazy" className="absolute -bottom-6 left-4 h-14 w-14 rounded-xl border-2 border-white bg-white object-contain shadow-sm" />

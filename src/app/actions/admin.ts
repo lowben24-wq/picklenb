@@ -8,6 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { getAdminListings } from "@/lib/admin";
 import { revalidateListing } from "@/lib/revalidate";
 import { pingIndexNow } from "@/lib/indexnow";
+import { isUploadedFile } from "@/lib/covers";
 import { isListingType, listingPath, TABLE, type ListingType } from "@/lib/listings";
 
 // Every function re-checks admin rights (role + MFA) through the database;
@@ -83,7 +84,7 @@ export async function moderateListing(fd: FormData) {
     case "delete": {
       const { error } = await sb.from(TABLE[t]).delete().eq("id", id);
       if (error) redirect(`${back}?error=${encodeURIComponent(error.message.slice(0, 80))}`);
-      const files = [row.image_path, row.logo_path].filter(Boolean);
+      const files = [row.image_path, row.logo_path].filter(isUploadedFile);
       if (files.length) await sb.storage.from("listing-images").remove(files);
       revalidateListing(t, row.slug);
       refreshAdmin();

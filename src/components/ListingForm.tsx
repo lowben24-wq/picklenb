@@ -9,6 +9,7 @@ import {
   CATEGORIES, COURT_TYPES, DAYS, FORMATS, FREQUENCIES, GROUP_LANGS, GROUP_TYPES, LANGUAGES, LEVELS,
   REG_STATUSES, SERVICES, type City, type Club, type CreateKind, type Group, type Tournament,
 } from "@/lib/listings";
+import { COVERS, coverOf, coverSrc, isCover, type Cover } from "@/lib/covers";
 import type { FieldErrors } from "@/lib/validation";
 import { todayNB } from "@/lib/format";
 import { ClubDetail, GroupDetail, TournamentDetail } from "./ListingDetail";
@@ -129,6 +130,12 @@ export function ListingForm({
   const [pending, startTransition] = useTransition();
   const [price, setPrice] = useState<string>(initial.is_free === false ? "paid" : initial.is_free === true ? "free" : kind === "group" ? "free" : "");
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
+  // Either the organizer's own image or one of our ready-made covers
+  const savedCover = coverOf(str(initial.image_path));
+  const [cover, setCover] = useState<Cover | null>(savedCover);
+  const [imageMode, setImageMode] = useState<"upload" | "cover">(savedCover ? "cover" : "upload");
+  // Used when a new listing is sent without choosing anything (same image as in the preview)
+  const [fallbackCover] = useState<Cover>(() => COVERS[Math.floor(Math.random() * COVERS.length)]);
   const [logo, setLogo] = useState<{ blob: Blob; url: string } | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [removeLogo, setRemoveLogo] = useState(false);
@@ -144,6 +151,11 @@ export function ListingForm({
     if (!d || !formRef.current) return;
     restore(formRef.current, d.v);
     dirty.current = true;
+    const savedChoice = d.v.cover?.[0];
+    if (isCover(savedChoice)) {
+      setCover(savedChoice);
+      setImageMode("cover");
+    }
     if (d.v.price_type?.[0]) setPrice(d.v.price_type[0]);
     if (d.v.city_id?.[0] && cities.some((c) => String(c.id) === d.v.city_id[0])) setCityId(d.v.city_id[0]);
     setRestored(true);
@@ -169,7 +181,7 @@ export function ListingForm({
   useEffect(() => {
     if (dirty.current) persist(); // an untouched form is never saved
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cityId, price]);
+  }, [cityId, price, cover, imageMode]);
 
   function discardDraft() {
     localStorage.removeItem(draftKey);
@@ -345,6 +357,43 @@ export function ListingForm({
     );
   };
 
+  const coverInput = (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t.form.coverChoose}>
+      {COVERS.map((c) => (
+        <label key={c} className="relative cursor-pointer rounded-2xl">
+          <input
+            type="radio" name="cover" value={c} checked={cover === c} className="peer sr-only"
+            onChange={() => { dirty.current = true; setCover(c); }}
+          />
+          <span className="block overflow-hidden rounded-2xl border-[3px] border-transparent p-0.5 peer-checked:border-forest peer-checked:bg-lime-200 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-forest">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={coverSrc(c)} alt="" loading="lazy" className="aspect-[16/9] w-full rounded-xl object-cover" />
+            <span className="block px-1 py-1.5 text-sm font-semibold">{t.form.covers[c]}</span>
+          </span>
+          <span className="absolute right-3 top-3 hidden h-7 w-7 items-center justify-center rounded-full bg-lime font-extrabold text-forest peer-checked:flex" aria-hidden>✓</span>
+        </label>
+      ))}
+    </div>
+  );
+
+  const imageSection = (
+    <Section title={t.form.imageSection} help={t.form.imageSectionHelp}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([["upload", t.form.imageOwn, t.form.imageOwnHelp], ["cover", t.form.imageCover, t.form.imageCoverHelp]] as const).map(([m, label, help]) => (
+          <button
+            key={m} type="button" aria-pressed={imageMode === m}
+            className={`rounded-xl border-2 p-4 text-left ${imageMode === m ? "border-forest bg-lime-200/40" : "border-line bg-white hover:border-forest/40"}`}
+            onClick={() => { dirty.current = true; setImageMode(m); }}
+          >
+            <span className="block font-bold">{label}</span>
+            <span className="mt-0.5 block text-sm text-muted">{help}</span>
+          </button>
+        ))}
+      </div>
+      {imageMode === "cover" ? coverInput : imageInput("image", t.form.image, existingImage, image, setImage, removeImage, setRemoveImage)}
+    </Section>
+  );
+
   // -------------------------------------------------------------------------
   function collect(): FormData | null {
     const form = formRef.current!;
@@ -393,9 +442,11 @@ export function ListingForm({
       return;
     }
     fd.set("intent", intent);
-    if (image) fd.set("image", image.blob, image.blob.type === "image/webp" ? "image.webp" : "image.jpg");
+    // `cover` is in the form data only while the covers are shown
+    if (imageMode === "upload" && image) fd.set("image", image.blob, image.blob.type === "image/webp" ? "image.webp" : "image.jpg");
+    else if (!id && !fd.get("cover")) fd.set("cover", fallbackCover);
     if (logo) fd.set("logo", logo.blob, logo.blob.type === "image/webp" ? "logo.webp" : "logo.jpg");
-    if (removeImage && !image) fd.set("remove_image", "1");
+    if (imageMode === "upload" && removeImage && !image) fd.set("remove_image", "1");
     if (removeLogo && !logo) fd.set("remove_logo", "1");
     // On success the action redirects, so the local copy is dropped first and
     // written back if the save fails.
@@ -415,7 +466,11 @@ export function ListingForm({
     });
   }
 
-  const previewImg = image?.url ?? (removeImage ? null : existingImage ?? null);
+  const previewImg =
+    imageMode === "cover" && cover ? coverSrc(cover)
+      : imageMode === "upload" && image ? image.url
+        : imageMode === "upload" && removeImage ? null
+          : existingImage ?? (savedCover ? coverSrc(savedCover) : id ? null : coverSrc(fallbackCover));
   const previewLogo = logo?.url ?? (removeLogo ? null : existingLogo ?? null);
   const isDraftable = !id || initial.status === "draft";
 
@@ -552,12 +607,13 @@ export function ListingForm({
             </Section>
           )}
 
+          {imageSection}
+
           {/* Optional extras */}
-          <details className="card group p-5 sm:p-6" open={Object.keys(errors).some((k) => !["title", "summary", "city_id", "levels", "categories", "contact", "end_date", "end_time"].includes(k))}>
+          <details className="card group p-5 sm:p-6" open={Object.keys(errors).some((k) => !["title", "summary", "city_id", "levels", "categories", "contact", "end_date", "end_time", "image"].includes(k))}>
             <summary className="cursor-pointer select-none text-lg font-bold text-forest">{t.form.sectionMore}</summary>
             <div className="mt-5 flex flex-col gap-5">
               {kind === "club" && imageInput("logo", t.form.logo, existingLogo, logo, setLogo, removeLogo, setRemoveLogo)}
-              {imageInput("image", t.form.image, existingImage, image, setImage, removeImage, setRemoveImage)}
               {area("details", t.form.details, { max: 4000, rows: 6 })}
               {isTournament && (
                 <>

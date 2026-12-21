@@ -281,6 +281,14 @@ const fr: Dict = {
     sanctionProof: "Lien vers la preuve de sanction",
     sanctionHelp:
       "Un administrateur vérifie la sanction avant que le tournoi apparaisse dans Tournois officiels. Si elle ne peut pas être vérifiée, il pourra être publié comme tournoi communautaire.",
+    imageSection: "Image de l’annonce",
+    imageSectionHelp: "Une vraie affiche attire plus de joueurs. Pas d’affiche ? Choisissez une de nos images.",
+    imageOwn: "Ajouter ma photo ou mon affiche",
+    imageOwnHelp: "JPG, PNG ou WebP",
+    imageCover: "Choisir une image PickleNB",
+    imageCoverHelp: "Gratuite, prête tout de suite",
+    coverChoose: "Choisir une image",
+    covers: { ligne: "Sur la ligne", raquettes: "Raquettes", filet: "Au filet", vol: "En vol", terrain: "Terrain", balles: "Balles" },
     image: "Photo ou affiche",
     logo: "Logo",
     imageHelp:

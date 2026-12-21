@@ -5,11 +5,11 @@ import { getDict } from "@/i18n";
 import Link from "next/link";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { formatDate, formatDateTime, formatPrice, formatTime, todayNB } from "@/lib/format";
-import { cityName, imageUrl, listingPath, type Club, type Group, type ListingType, type Tournament } from "@/lib/listings";
+import { cityName, displayImage, imageUrl, listingPath, type Club, type Group, type ListingType, type Tournament } from "@/lib/listings";
 import { ShareButtons, TrackView, TrackedLink } from "./Client";
 import { ReportForm } from "./ReportForm";
 import { IconCalendar, IconExternal, IconPin, IconShield } from "./Icons";
-import { LangChip, Placeholder } from "./ListingCards";
+import { LangChip } from "./ListingCards";
 
 // preview: form preview / admin review (no tracking, share or report).
 // liveLinks: in admin review, outbound links stay clickable (new tab, no tracking).
@@ -30,15 +30,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function Hero({ src, label }: { src: string | null; label: string }) {
-  if (!src) {
-    // compact brand banner when there is no photo
-    return (
-      <div className="h-36 w-full overflow-hidden rounded-[var(--radius-card)] sm:h-44">
-        <Placeholder label={label} compact />
-      </div>
-    );
-  }
+function Hero({ src }: { src: string }) {
   return (
     <div className="aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-card)] bg-forest sm:aspect-[21/9]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -116,7 +108,7 @@ function Layout({ children, sidebar }: { children: React.ReactNode; sidebar: Rea
 export function TournamentDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, crumbs }: Opts & { item: Tournament }) {
   const t = getDict(locale);
   const o = t.options;
-  const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
+  const img = previewImage ?? displayImage(x.image_path, x.id);
   const when = [
     formatDate(locale, x.start_date),
     x.start_time ? `${t.detail.at} ${formatTime(locale, x.start_time)}` : "",
@@ -143,7 +135,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
           <Link href={`/${locale}/tournaments/${x.kind}`} className="font-semibold text-forest underline underline-offset-4">{t.detail.seeUpcoming} →</Link>
         </div>
       )}
-      <Hero src={img} label={x.kind === "official" ? t.types.official : t.types.community} />
+      <Hero src={img} />
       <div className="mt-6 flex flex-wrap gap-2">
         {x.kind === "official" ? (
           <span className="chip-lime"><IconShield className="mr-1 h-3.5 w-3.5" />{t.types.official}</span>
@@ -212,7 +204,7 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
 export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, crumbs }: Opts & { item: Group }) {
   const t = getDict(locale);
   const o = t.options;
-  const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
+  const img = previewImage ?? displayImage(x.image_path, x.id);
   const actions: Action[] = [
     ...(x.join_url ? [{ href: x.join_url, label: t.detail.join, primary: true, external: true }] : []),
     ...(x.facebook_url ? [{ href: x.facebook_url, label: t.detail.facebook, external: true }] : []),
@@ -227,7 +219,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage,
     <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
       {!preview && crumbs && <Breadcrumbs items={crumbs} current={x.title} />}
       {!preview && <TrackView type="group" id={x.id} />}
-      <Hero src={img} label={t.types.group} />
+      <Hero src={img} />
       <div className="mt-6 flex flex-wrap gap-2">
         <span className={x.accepts_new_members ? "chip-lime" : "chip bg-gray-100 text-muted"}>
           {x.accepts_new_members ? t.card.newMembers : t.card.noNewMembers}
@@ -276,7 +268,7 @@ export function GroupDetail({ item: x, locale, preview, liveLinks, previewImage,
 export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, cityHref, crumbs, previewLogo }: Opts & { item: Club; previewLogo?: string | null }) {
   const t = getDict(locale);
   const o = t.options;
-  const img = previewImage !== undefined ? previewImage : imageUrl(x.image_path);
+  const img = previewImage ?? displayImage(x.image_path, x.id);
   const logo = previewLogo !== undefined ? previewLogo : imageUrl(x.logo_path);
   const actions: Action[] = [
     ...(x.join_url ? [{ href: x.join_url, label: t.detail.joinClub, primary: true, external: true }] : []),
@@ -291,7 +283,7 @@ export function ClubDetail({ item: x, locale, preview, liveLinks, previewImage, 
     <article className="container-x py-8" lang={(x.content_lang === "bilingual" ? locale : x.content_lang) === "fr" ? "fr-CA" : "en-CA"}>
       {!preview && crumbs && <Breadcrumbs items={crumbs} current={x.title} />}
       {!preview && <TrackView type="club" id={x.id} />}
-      <Hero src={img} label={t.types.club} />
+      <Hero src={img} />
       <div className="mt-6 flex items-center gap-4">
         {logo && (
           // eslint-disable-next-line @next/next/no-img-element

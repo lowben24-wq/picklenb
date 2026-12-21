@@ -1,4 +1,5 @@
 import type { Locale } from "@/config/site";
+import { autoCover, coverOf, coverSrc, isUploadedFile } from "./covers";
 import { SUPABASE_URL } from "./supabase/env";
 
 export type ListingType = "tournament" | "group" | "club";
@@ -153,9 +154,15 @@ export function listingPath(locale: Locale, type: ListingType, slug: string) {
   return `/${locale}/${SECTION_PATH[type]}/${slug}`;
 }
 
+/** URL of an uploaded image; null for covers and listings without one. */
 export function imageUrl(path: string | null | undefined): string | null {
-  if (!path || !SUPABASE_URL) return null;
+  if (!isUploadedFile(path) || !SUPABASE_URL) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/listing-images/${path}`;
+}
+
+/** What visitors see: the organizer's image, the chosen cover, or an automatic one. */
+export function displayImage(path: string | null | undefined, id: string): string {
+  return imageUrl(path) ?? coverSrc(coverOf(path) ?? autoCover(id));
 }
 
 export function cityName(city: City | null | undefined, locale: Locale) {

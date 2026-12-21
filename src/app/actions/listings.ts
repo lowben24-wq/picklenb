@@ -10,6 +10,7 @@ import { rateLimit } from "@/lib/security";
 import { isCreateKind, isListingType, kindToType, makeSlug, TABLE, type CreateKind } from "@/lib/listings";
 import { sniffImage, validateListing, type FieldErrors } from "@/lib/validation";
 import { getCities } from "@/lib/queries";
+import { coverPath, isCover, isUploadedFile, type Cover } from "@/lib/covers";
 
 export type SaveResult = { ok: false; errors?: FieldErrors; message?: string } | undefined;
 
@@ -73,11 +74,15 @@ export async function saveListing(fd: FormData): Promise<SaveResult> {
       if (!res) return { ok: false, message: t.form.errorGeneric };
       row[col] = res;
       const prev = existing?.[col as "image_path"];
-      if (prev) oldFiles.push(prev);
+      if (isUploadedFile(prev)) oldFiles.push(prev);
+    } else if (field === "image" && isCover(fd.get("cover"))) {
+      row[col] = coverPath(fd.get("cover") as Cover);
+      const prev = existing?.image_path;
+      if (isUploadedFile(prev)) oldFiles.push(prev);
     } else if (fd.get(`remove_${field}`) === "1") {
       row[col] = null;
       const prev = existing?.[col as "image_path"];
-      if (prev) oldFiles.push(prev);
+      if (isUploadedFile(prev)) oldFiles.push(prev);
     }
   }
 
@@ -152,7 +157,7 @@ export async function listingAction(fd: FormData) {
   if (op === "delete") {
     const { error } = await sb.from(TABLE[type]).delete().eq("id", id);
     if (!error) {
-      const files = [row.image_path, (row as { logo_path?: string | null }).logo_path].filter(Boolean) as string[];
+      const files = [row.image_path, (row as { logo_path?: string | null }).logo_path].filter(isUploadedFile);
       if (files.length) await sb.storage.from("listing-images").remove(files);
     }
   } else if (op === "cancel") {
