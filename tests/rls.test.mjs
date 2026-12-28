@@ -25,7 +25,8 @@ create schema auth;
 grant usage on schema auth to anon, authenticated;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
-  email text, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
+  email text, raw_user_meta_data jsonb, email_confirmed_at timestamptz,
+  confirmation_sent_at timestamptz);
 create function auth.jwt() returns jsonb language sql stable as
   $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create function auth.uid() returns uuid language sql stable as
@@ -432,6 +433,34 @@ test("anonymous visitor counts: unique per window, admin-only", async () => {
   assert.equal(Number(daily[24].visitors), 2);
   await asUser(U.alice);
   await rejects(db.query("select * from public.admin_visit_daily()"), /forbidden/);
+});
+
+test("all-time figures and unconfirmed accounts: admin-only", async () => {
+  for (const f of ["admin_all_time_stats", "admin_unconfirmed_users"]) {
+    await asAnon();
+    await rejects(db.query(`select * from public.${f}()`), /permission denied/);
+    await asUser(U.alice);
+    await rejects(db.query(`select * from public.${f}()`), /forbidden/);
+    await asUser(U.admin, "aal1"); // admin without MFA
+    await rejects(db.query(`select * from public.${f}()`), /forbidden/);
+  }
+  await asSystem();
+  const sum = async (q) => Number((await db.query(q)).rows[0].n);
+  const visits = await sum("select sum(visitors) n from public.site_visits");
+  const views = await sum("select coalesce(sum(views), 0) n from public.listing_views");
+  await db.query("update auth.users set email_confirmed_at = now() where id = $1", [U.bob]);
+  await asUser(U.admin, "aal2");
+  const s = (await db.query("select public.admin_all_time_stats() s")).rows[0].s;
+  assert.equal(s.visits, visits);
+  assert.equal(s.visitors, 1);
+  assert.equal(s.listing_views, views);
+  assert.equal(s.daily.length, 6); // first counted day is 5 days ago; empty days included
+  assert.equal(s.daily.reduce((n, d) => n + d.visitors, 0), visits);
+  const ids = (await db.query("select id from public.admin_unconfirmed_users()")).rows.map((r) => r.id);
+  assert.ok(ids.includes(U.alice));
+  assert.ok(!ids.includes(U.bob));
+  await asSystem();
+  await db.query("update auth.users set email_confirmed_at = null where id = $1", [U.bob]);
 });
 
 test("listings can be bilingual; other languages are rejected", async () => {

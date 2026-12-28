@@ -61,6 +61,7 @@ Consultation publique et gratuite ; un compte sert seulement à publier.
 | `…04_storage.sql` | Bucket d’images (2 Mo, webp/jpeg/png) ; chaque utilisateur n’écrit que dans son dossier |
 | `…06_search_past.sql` | Recherche sans accents (`search_text`), tournois passés publics (archive), purge automatique des données |
 | `…07_site_visits.sql` | Compteur anonyme de visiteurs uniques (jour, 7 j, 30 j, total) pour le tableau de bord admin : aucun cookie, IP ni identifiant |
+| `…12_all_time_and_unconfirmed.sql` | Totaux et historique depuis l’ouverture du site, liste des comptes non confirmés (admin + MFA) |
 | `…05_cities.sql` | 180 entrées : les 77 gouvernements locaux officiels depuis 2023 (Règl. 2022-50), anciennes municipalités et communautés courantes, Premières Nations |
 
 Toutes les annonces partagent la même « enveloppe » : `id`, `owner_id`, `slug`, `status`, `content_lang`,

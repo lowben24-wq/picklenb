@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { isLocale, site, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { getSession } from "@/lib/auth";
+import { rateLimit } from "@/lib/security";
+import { publicClient } from "@/lib/supabase/public";
 import { sendEmail } from "@/lib/email";
 import { getAdminListings } from "@/lib/admin";
 import { revalidateListing } from "@/lib/revalidate";
@@ -177,6 +179,44 @@ export async function setSuspended(fd: FormData) {
   const suspend = fd.get("suspend") === "1";
   await sb.from("profiles").update({ is_suspended: suspend }).eq("id", id);
   revalidatePath(`/${locale}/admin/users`);
+}
+
+/**
+ * Sends the sign-up confirmation email again. Only the account id comes from the
+ * browser: the address is read from the database, after the admin check.
+ */
+export async function resendConfirmation(
+  l: string, id: string, captchaToken: string,
+): Promise<"sent" | "confirmed" | "recent" | "limited" | "captcha" | "error"> {
+  const fd = new FormData();
+  fd.set("locale", String(l));
+  const { sb } = await adminSession(fd);
+  const { data } = await sb.rpc("admin_user_contact", { p_user: String(id) });
+  const contact = Array.isArray(data) ? data[0] : null;
+  if (!contact?.email) return "error";
+  const { data: found } = await sb.rpc("admin_list_users", { p_search: contact.email, p_limit: 500 });
+  const account = ((found ?? []) as { id: string; email_confirmed: boolean }[]).find((u) => u.id === id);
+  if (!account) return "error";
+  if (account.email_confirmed) return "confirmed";
+  if (!(await rateLimit("resend-confirm", 3, 86_400, id))) return "recent";
+
+  const locale: Locale = contact.preferred_locale === "fr" ? "fr" : "en";
+  // cookie-less client: the admin's own session is not involved
+  const auth = publicClient()?.auth;
+  if (!auth) return "error";
+  const { error } = await auth.resend({
+    type: "signup",
+    email: contact.email,
+    options: {
+      emailRedirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(`/${locale}/account?welcome=1`)}`,
+      captchaToken: String(captchaToken ?? "") || undefined,
+    },
+  });
+  if (!error) return "sent";
+  console.error("resend confirmation failed", error.code, error.status);
+  if (error.code?.startsWith("captcha")) return "captcha";
+  if (error.status === 429 || error.code?.includes("rate_limit")) return "limited";
+  return "error";
 }
 
 export async function resolveReport(fd: FormData) {

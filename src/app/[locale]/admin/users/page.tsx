@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
 import type { SearchParams } from "@/lib/params";
 import { setSuspended } from "@/app/actions/admin";
+import { ResendConfirmations, type Unconfirmed } from "@/components/admin/ResendConfirmations";
 
 type U = { id: string; email: string; display_name: string; role: string; is_suspended: boolean; created_at: string; email_confirmed: boolean; listing_count: number };
 
@@ -14,10 +15,22 @@ export default async function AdminUsers({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.replace(/[%_\\]/g, "").slice(0, 80) : "";
   const sb = await createClient();
-  const { data } = await sb.rpc("admin_list_users", { p_search: q || null, p_limit: 200 });
+  const [{ data }, { data: waiting }] = await Promise.all([
+    sb.rpc("admin_list_users", { p_search: q || null, p_limit: 200 }),
+    sb.rpc("admin_unconfirmed_users"),
+  ]);
   const users = (data ?? []) as U[];
+  // Before migration 0012 is run, fall back to the accounts listed on this page.
+  const pending = (waiting ?? users.filter((u) => !u.email_confirmed && !u.is_suspended)) as (Pick<U, "id" | "email" | "display_name" | "created_at"> & { last_sent_at?: string | null })[];
+  const unconfirmed: Unconfirmed[] = pending.map((u) => ({
+    id: u.id, email: u.email, display_name: u.display_name,
+    detail: u.last_sent_at
+      ? `${t.admin.resend.lastSent} ${formatDateTime(locale, u.last_sent_at)}`
+      : `${t.admin.joined} ${formatDateTime(locale, u.created_at)}`,
+  }));
   return (
     <div>
+      {!q && unconfirmed.length > 0 && <ResendConfirmations users={unconfirmed} locale={locale} />}
       <form method="get" className="mb-4 flex max-w-md gap-2">
         <input name="q" defaultValue={q} placeholder={t.admin.searchUsers} className="input" aria-label={t.admin.searchUsers} />
         <button className="btn-ghost">{t.home.search}</button>

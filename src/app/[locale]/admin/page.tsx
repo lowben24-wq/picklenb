@@ -16,13 +16,17 @@ export default async function AdminHome({ params, searchParams }: { params: Prom
   const locale: Locale = isLocale(l) ? l : "en";
   const t = getDict(locale).admin;
   const sb = await createClient();
-  const [sp, counts, pending, stale, { data: stats }, { data: visits }, { data: daily }] = await Promise.all([
+  const [sp, counts, pending, stale, { data: stats }, { data: visits }, { data: daily }, { data: allTime }] = await Promise.all([
     searchParams, getTodoCounts(), getAdminListings({ status: "pending" }), getStaleRegistrations(),
-    sb.rpc("admin_stats"), sb.rpc("admin_visit_stats"), sb.rpc("admin_visit_daily"),
+    sb.rpc("admin_stats"), sb.rpc("admin_visit_stats"), sb.rpc("admin_visit_daily"), sb.rpc("admin_all_time_stats"),
   ]);
   const s = (stats ?? {}) as Record<string, number>;
   const top = ((stats as { top_listings?: Top[] } | null)?.top_listings ?? []).filter((x) => x.title).slice(0, 5);
   const v = (visits ?? {}) as Record<string, number>;
+  // null until migration 0012 is run: the "since the start" option is then hidden
+  const history = (allTime as { daily?: { day: string; visitors: number }[] } | null)?.daily;
+  const showAll = sp.range === "all" && !!history?.length;
+  const chart = (showAll ? history : Array.isArray(daily) ? daily : []) as { day: string; visitors: number }[];
   const published = ["official_published", "community_published", "groups_published", "clubs_published"].reduce((n, k) => n + (s[k] ?? 0), 0);
   const base = `/${locale}/admin`;
   return (
@@ -64,8 +68,9 @@ export default async function AdminHome({ params, searchParams }: { params: Prom
         <Stat label={t.users} value={s.users_total ?? 0} href={`${base}/users`} />
       </section>
 
-      {Array.isArray(daily) && daily.length > 0 && (
-        <VisitChart locale={locale} data={daily.map((d: { day: string; visitors: number }) => ({ day: d.day, visitors: Number(d.visitors) }))} />
+      {chart.length > 0 && (
+        <VisitChart locale={locale} range={history?.length ? { all: showAll, href: base } : undefined}
+          data={chart.map((d) => ({ day: d.day, visitors: Number(d.visitors) }))} />
       )}
 
       <section>

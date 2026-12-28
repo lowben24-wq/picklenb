@@ -14,17 +14,32 @@ export default async function AdminStats({ params }: { params: Promise<{ locale:
   const locale: Locale = isLocale(l) ? l : "en";
   const t = getDict(locale).admin;
   const sb = await createClient();
-  const [{ data }, { data: visits }] = await Promise.all([sb.rpc("admin_stats"), sb.rpc("admin_visit_stats")]);
+  const [{ data }, { data: visits }, { data: allTime }] = await Promise.all([sb.rpc("admin_stats"), sb.rpc("admin_visit_stats"), sb.rpc("admin_all_time_stats")]);
   const s = (data ?? { top_listings: [] }) as Stats;
   const n = (k: string) => s[k] ?? 0;
   const v = (visits ?? {}) as Record<string, number | string | null>;
   const vn = (k: string) => Number(v[k] ?? 0).toLocaleString(locale === "fr" ? "fr-CA" : "en-CA");
+  const all = allTime as Record<"visits" | "visitors" | "listing_views" | "listing_clicks", number> | null; // null until migration 0012 is run
+  const an = (k: keyof NonNullable<typeof all>) => Number(all?.[k] ?? 0).toLocaleString(locale === "fr" ? "fr-CA" : "en-CA");
   const since = typeof v.since === "string"
     ? new Date(`${v.since}T12:00:00`).toLocaleDateString(locale === "fr" ? "fr-CA" : "en-CA", { day: "numeric", month: "long", year: "numeric" })
     : null;
 
   return (
     <div className="flex flex-col gap-10">
+      {all && (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">{t.allTime}</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label={t.allVisits} value={an("visits")} href={`/${locale}/admin?range=all`} />
+            <Stat label={t.allVisitors} value={an("visitors")} />
+            <Stat label={t.listingViews} value={an("listing_views")} />
+            <Stat label={t.outbound} value={an("listing_clicks")} />
+          </div>
+          <p className="mt-2 text-xs text-muted">{t.allTimeNote}{since && ` ${t.visitorsSince} ${since}.`}</p>
+        </section>
+      )}
+
       <section>
         <h2 className="mb-3 text-lg font-bold">{t.visitors}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

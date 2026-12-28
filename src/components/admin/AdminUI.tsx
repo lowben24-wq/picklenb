@@ -124,14 +124,35 @@ export function Notice({ sp, locale }: { sp: Record<string, string | string[] | 
   );
 }
 
-/** Visitors per day: one series, hover tooltip per bar, table for screen readers. */
-export function VisitChart({ data, locale }: { data: { day: string; visitors: number }[]; locale: Locale }) {
+/** Long periods: one bar per week (labelled with its first day), so bars stay readable. */
+function byWeek(data: { day: string; visitors: number }[]) {
+  const weeks: { day: string; visitors: number }[] = [];
+  data.forEach((d, i) => {
+    if (i % 7 === 0) weeks.push({ ...d });
+    else weeks[weeks.length - 1].visitors += d.visitors;
+  });
+  return weeks;
+}
+
+/** Visits over time: one series, hover tooltip per bar, table for screen readers. */
+export function VisitChart({ data: days, locale, range }: { data: { day: string; visitors: number }[]; locale: Locale; range?: { all: boolean; href: string } }) {
   const t = getDict(locale).admin;
+  const weekly = days.length > 92;
+  const data = weekly ? byWeek(days) : days;
+  const title = weekly ? t.visitsPerWeek : range?.all ? t.visitsPerDayAll : t.visitsPerDay;
   const peak = Math.max(0, ...data.map((d) => d.visitors));
   return (
     <figure className="card p-5">
-      <figcaption className="flex items-baseline justify-between gap-3">
-        <span className="font-bold text-forest">{t.visitsPerDay}</span>
+      <figcaption className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-bold text-forest">{title}</span>
+        {range && (
+          <span className="flex gap-1">
+            {[{ on: !range.all, href: range.href, label: t.d30 }, { on: range.all, href: `${range.href}?range=all`, label: t.sinceStart }].map((x) => (
+              <Link key={x.href} href={x.href} scroll={false} aria-current={x.on ? "true" : undefined}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${x.on ? "bg-forest text-white" : "bg-forest-50 text-forest hover:bg-lime-200"}`}>{x.label}</Link>
+            ))}
+          </span>
+        )}
         <span className="text-xs text-muted">{t.peak} : {peak}</span>
       </figcaption>
       <div className="mt-8 flex h-32 items-end border-b border-line" aria-hidden>
@@ -149,7 +170,7 @@ export function VisitChart({ data, locale }: { data: { day: string; visitors: nu
       </div>
       <div className="sr-only">
         <table>
-          <caption>{t.visitsPerDay}</caption>
+          <caption>{title}</caption>
           <tbody>{data.map((d) => <tr key={d.day}><th scope="row">{d.day}</th><td>{d.visitors}</td></tr>)}</tbody>
         </table>
       </div>

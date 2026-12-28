@@ -36,9 +36,10 @@ declare global {
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+export const captchaEnabled = Boolean(SITE_KEY);
 
 /** Cloudflare Turnstile. Adds a hidden "captchaToken" field to the form. No-op without a site key. */
-export function Turnstile({ locale, resetKey }: { locale: string; resetKey?: unknown }) {
+export function Turnstile({ locale, resetKey, onToken }: { locale: string; resetKey?: unknown; onToken?: (token: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | null>(null);
   const [token, setToken] = useState("");
@@ -80,6 +81,8 @@ export function Turnstile({ locale, resetKey }: { locale: string; resetKey?: unk
       setToken("");
     }
   }, [resetKey]);
+
+  useEffect(() => onToken?.(token), [token, onToken]);
 
   if (!SITE_KEY) return null;
   return (
