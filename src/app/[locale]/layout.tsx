@@ -8,6 +8,7 @@ import { getDict } from "@/i18n";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { TrackVisit } from "@/components/Client";
+import { Clarity } from "@/components/Clarity";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
@@ -56,6 +57,7 @@ export default async function LocaleLayout({
         </main>
         <Footer locale={locale as Locale} />
         <TrackVisit />
+        <Clarity locale={locale as Locale} />
         {cfToken && (
           <Script
             src="https://static.cloudflareinsights.com/beacon.min.js"

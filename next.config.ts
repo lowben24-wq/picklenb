@@ -1,17 +1,22 @@
 import type { NextConfig } from "next";
+import { site } from "./src/config/site";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const isDev = process.env.NODE_ENV !== "production";
 
 // Content Security Policy: only our own origin, Supabase, Cloudflare Turnstile
-// and Cloudflare Web Analytics. No third-party ad / tracking scripts.
+// and Cloudflare Web Analytics, plus Microsoft Clarity when configured (loaded only
+// after the visitor accepts). Its advertising-ID sync image (c.clarity.ms, bing.com)
+// is deliberately left out of img-src.
+const clarityScript = site.clarityId ? " https://www.clarity.ms https://scripts.clarity.ms" : "";
+const clarityData = site.clarityId ? " https://*.clarity.ms" : "";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://static.cloudflareinsights.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://static.cloudflareinsights.com${clarityScript}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseUrl}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabaseUrl} https://cloudflareinsights.com${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${supabaseUrl} https://cloudflareinsights.com${clarityData}${isDev ? " ws:" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "form-action 'self'",

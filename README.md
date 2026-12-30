@@ -21,6 +21,7 @@ Consultation publique et gratuite ; un compte sert seulement à publier.
 | Courriels | Resend (API HTTP + SMTP pour Supabase Auth) | Gratuit jusqu’à 3 000 courriels/mois |
 | Anti-bot | Cloudflare Turnstile | Connexion, inscription, mot de passe oublié, signalement |
 | Analytics | Cloudflare Web Analytics + stats internes agrégées | Sans cookies ni fingerprinting |
+| Cartes de clics | Microsoft Clarity (`clarityId` dans `src/config/site.ts`) | Seulement après accord du visiteur, pages publiques |
 | Hébergement | Vercel (Hobby au lancement) + DNS Cloudflare | Voir docs/DEPLOYMENT.md § 9 (usage commercial, coûts) |
 
 **L’application n’utilise jamais la clé `service_role`.** Toutes les opérations passent par la clé publique

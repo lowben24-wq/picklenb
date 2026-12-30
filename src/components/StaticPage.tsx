@@ -4,6 +4,7 @@ import { isLocale, site, type Locale } from "@/config/site";
 import { getDict } from "@/i18n";
 import { pages } from "@/content/pages";
 import { pageMeta } from "@/lib/seo";
+import { ClarityChoiceButton } from "./Clarity";
 
 type Key = keyof typeof pages;
 const titleKey = { about: "aboutTitle", contact: "contactTitle", terms: "termsTitle", privacy: "privacyTitle" } as const;
@@ -37,6 +38,7 @@ export function staticPage(key: Key) {
             {b.p.map((p, j) => <p key={j} className="mt-3 leading-relaxed">{p}</p>)}
           </section>
         ))}
+        {key === "privacy" && <ClarityChoiceButton locale={locale} />}
       </div>
     );
   };

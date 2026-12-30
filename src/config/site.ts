@@ -20,7 +20,7 @@ export const site = {
     privacyOfficer: "", // person responsible for privacy; empty = the operator
     location: "New Brunswick, Canada",
     minAge: 16, // minimum age to create an account
-    updated: "2026-12-03", // date of the current Terms / Privacy version
+    updated: "2026-12-30", // date of the current Terms / Privacy version
   },
   timeZone: "America/Moncton",
   currency: "CAD",
@@ -31,6 +31,9 @@ export const site = {
     white: "#FFFFFF",
     ink: "#252525",
   },
+  // Microsoft Clarity project (click maps). Public ID. Empty = no recording,
+  // no banner. Visitors must accept before anything loads (components/Clarity.tsx).
+  clarityId: "101e3lpdn5b" as string,
   // External analytics dashboards, linked from the admin dashboard.
   analyticsLinks: {
     cloudflare: "https://dash.cloudflare.com/?to=/:account/web-analytics",
