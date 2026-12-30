@@ -13,10 +13,10 @@ export const site = {
     facebook: "", // e.g. "https://www.facebook.com/picklenb"
     instagram: "",
   },
-  // Legal identity shown in the Terms and Privacy pages. Fill in before launch:
-  // PIPEDA requires a named person accountable for personal information.
+  // Legal identity shown in the Terms and Privacy pages.
+  // PIPEDA requires the name OR title of the person accountable for personal information.
   legal: {
-    operator: "Loic", // e.g. "Jane Doe" or "PickleNB Inc." — empty = "the operator of PickleNB"
+    operator: "", // left empty on purpose: no personal name on the site; shown as "the operator of PickleNB"
     privacyOfficer: "", // person responsible for privacy; empty = the operator
     location: "New Brunswick, Canada",
     minAge: 16, // minimum age to create an account
