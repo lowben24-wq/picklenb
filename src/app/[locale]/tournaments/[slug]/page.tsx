@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, site } from "@/config/site";
-import { getDict } from "@/i18n";
 import { getTournament, cityPageHref } from "@/lib/queries";
 import { cityName, imageUrl, listingPath } from "@/lib/listings";
-import { isoInNB, formatShortDate } from "@/lib/format";
+import { isoInNB } from "@/lib/format";
+import { tournamentDescription, tournamentIntro, tournamentTitle } from "@/lib/tournamentText";
 import { pageMeta } from "@/lib/seo";
 import { listingCrumbs } from "@/lib/crumbs";
 import { TournamentDetail } from "@/components/ListingDetail";
@@ -22,9 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLocale(locale)) return {};
   const x = await getTournament(slug);
   if (!x) return {};
-  const t = getDict(locale);
-  const title = `${x.title} — ${cityName(x.city, locale)}, ${formatShortDate(locale, x.start_date)}`;
-  return pageMeta(locale, `/tournaments/${x.slug}`, title, x.summary || t.meta.description, imageUrl(x.image_path));
+  return pageMeta(locale, `/tournaments/${x.slug}`, tournamentTitle(x, locale), tournamentDescription(x, locale), imageUrl(x.image_path));
 }
 
 export default async function Page({ params }: Props) {
@@ -41,7 +39,7 @@ export default async function Page({ params }: Props) {
           "@context": "https://schema.org",
           "@type": "SportsEvent",
           name: x.title,
-          description: x.summary,
+          description: x.details ? x.summary : `${x.summary} ${tournamentIntro(x, locale)}`,
           sport: "Pickleball",
           url,
           ...(img ? { image: [img] } : {}),

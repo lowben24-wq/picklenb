@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { formatDate, formatDateTime, formatPrice, formatTime, todayNB } from "@/lib/format";
 import { cityName, displayImage, imageUrl, listingPath, type Club, type Group, type ListingType, type Tournament } from "@/lib/listings";
+import { tournamentIntro } from "@/lib/tournamentText";
 import { ShareButtons, TrackView, TrackedLink } from "./Client";
 import { ReportForm } from "./ReportForm";
 import { IconCalendar, IconExternal, IconPin, IconShield } from "./Icons";
@@ -159,7 +160,11 @@ export function TournamentDetail({ item: x, locale, preview, liveLinks, previewI
       >
         <div>
           <p className="text-lg leading-relaxed">{x.summary}</p>
-          {x.details && <div className="prose-plain mt-4">{x.details}</div>}
+          {x.details ? (
+            <div className="prose-plain mt-4">{x.details}</div>
+          ) : !preview && (
+            <p className="mt-4 leading-relaxed" lang={locale === "fr" ? "fr-CA" : "en-CA"}>{tournamentIntro(x, locale)}</p>
+          )}
 
           <dl className="card mt-8 px-5">
             <Fact label={t.detail.when}>{when}</Fact>
